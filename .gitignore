@@ -1,0 +1,9 @@
+out/
+engine/
+release/
+*.exe
+*.zip
+__pycache__/
+*.log
+test-results/
+.env*

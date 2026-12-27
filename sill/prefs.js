@@ -1,0 +1,44 @@
+// Sill's defaults. Everything here can be changed in Settings or about:config.
+pref("browser.aboutwelcome.enabled", false);
+pref("startup.homepage_welcome_url", "");
+pref("browser.startup.homepage_override.mstone", "ignore");
+pref("browser.shell.checkDefaultBrowser", false);
+pref("browser.startup.page", 3);
+pref("app.normandy.enabled", false);
+pref("app.shield.optoutstudies.enabled", false);
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("datareporting.policy.dataSubmissionEnabled", false);
+pref("datareporting.usage.uploadEnabled", false);
+pref("toolkit.telemetry.enabled", false);
+pref("toolkit.telemetry.unified", false);
+pref("toolkit.telemetry.server", "");
+pref("toolkit.telemetry.archive.enabled", false);
+pref("browser.crashReports.unsubmittedCheck.autoSubmit2", false);
+pref("browser.newtabpage.activity-stream.showSponsored", false);
+pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+pref("browser.newtabpage.activity-stream.showWeather", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false);
+pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
+pref("browser.preferences.moreFromMozilla", false);
+pref("extensions.getAddons.showPane", false);
+pref("extensions.htmlaboutaddons.recommendations.enabled", false);
+pref("browser.contentblocking.category", "standard");
+pref("privacy.globalprivacycontrol.enabled", true);
+pref("dom.security.https_only_mode", false);
+pref("dom.security.https_first", true);
+pref("browser.ipProtection.enabled", false);
+pref("signon.firefoxRelay.feature", "");
+pref("browser.tabs.splitView.enabled", true);
+pref("sidebar.main.tools", "history,bookmarks,syncedtabs");
+pref("browser.toolbars.bookmarks.visibility", "never");
+
+pref("sill.mode", "auto");
+pref("sill.theme.light", "daybreak");
+pref("sill.theme.dark", "nightfall");
+pref("sill.css.enabled", false);
+pref("sill.ledge", true);
+pref("sill.inset", true);
+// Closing the last tab in a workspace must not close the window that holds the others.
+pref("browser.tabs.closeWindowWithLastTab", false);

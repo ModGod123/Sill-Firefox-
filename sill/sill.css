@@ -1,0 +1,73 @@
+/* Sill's look, laid over the engine's own interface. --sill-* values come from the theme (theme.sys.mjs). */
+@font-face { font-family: "Hanken Grotesk"; src: url("chrome://sill/content/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; }
+
+@media not (forced-colors) {
+  :root {
+    --toolbox-background-color: transparent !important; --toolbox-background-color-inactive: transparent !important;
+    --toolbox-text-color: var(--sill-text) !important; --toolbox-text-color-inactive: var(--sill-text2) !important;
+    --toolbar-background-color: transparent !important; --toolbar-text-color: var(--sill-text) !important;
+    --toolbarbutton-icon-fill: var(--sill-text) !important; --toolbarbutton-background-color-hover: var(--sill-hover) !important; --toolbarbutton-background-color-active: var(--sill-press) !important;
+    --tab-background-color-selected: var(--sill-surface) !important; --tab-background-color-hover: var(--sill-hover) !important; --tab-text-color-selected: var(--sill-text) !important; --tab-text-color: var(--sill-text) !important;
+    --tab-border-color-selected: transparent !important; --tab-border-color-hover: transparent !important; --tab-border-color-selected-leading: transparent !important; --tab-border-color-selected-trailing: transparent !important;
+    --tab-box-shadow-selected: 0 1px 3px rgba(10, 20, 24, 0.16) !important; --tab-border-radius: var(--sill-radius-s) !important;
+    --tabs-navbar-separator-color: transparent !important; --chrome-content-separator-color: transparent !important; --sidebar-border-color: transparent !important;
+    --urlbar-background-color: var(--sill-field) !important; --urlbar-background-color-focus: var(--sill-surface) !important; --urlbar-border-radius: calc(var(--sill-radius-s) + 2px) !important;
+    --urlbarview-background-color-hover: var(--sill-hover) !important; --urlbarview-background-color-selected: var(--sill-tint) !important; --urlbarview-text-color-selected: var(--sill-text) !important; --urlbarview-text-color-hover: var(--sill-text) !important;
+    --panel-background-color: var(--sill-surface) !important; --panel-text-color: var(--sill-text) !important; --panel-border-color: var(--sill-border) !important; --panel-border-radius: var(--sill-radius) !important;
+    --color-accent-primary: var(--sill-accent) !important; --focus-outline-color: var(--sill-accent) !important; --link-color: var(--sill-accent) !important;
+    --tabpanel-background-color: var(--sill-surface) !important; --sidebar-background-color: var(--sill-surface) !important; --sidebar-text-color: var(--sill-text) !important;
+    --background-color-canvas: var(--sill-surface); --text-color: var(--sill-text);
+    --content-area-shadow: var(--sill-shadow-page) !important;
+  }
+  body { background: color-mix(in srgb, var(--sill-desk) calc(var(--sill-desk-alpha) * 100%), transparent) !important; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--sill-image) center / cover; pointer-events: none; }
+  #navigator-toolbox, #browser, #nav-bar, #TabsToolbar, #PersonalToolbar { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  #navigator-toolbox, #sill-ledge, #sill-panel, #sidebar-container { font-family: var(--sill-font); font-size: var(--sill-fs); }
+
+  /* Toolbar and address bar */
+  #nav-bar .toolbarbutton-icon, #nav-bar .toolbarbutton-badge-stack, #TabsToolbar .toolbarbutton-icon { border-radius: var(--sill-radius-s) !important; }
+  :root:not([remotecontrol]) .urlbar-background, :root[sill-shot] .urlbar-background { background: var(--sill-field) !important; border: var(--sill-bw) solid var(--sill-border) !important; border-radius: calc(var(--sill-radius-s) + 2px) !important; }
+  #urlbar[focused] .urlbar-background { background: var(--sill-surface) !important; border-color: var(--sill-accent) !important; box-shadow: 0 0 0 3px var(--sill-tint) !important; }
+  #urlbar[open] .urlbar-background { box-shadow: var(--sill-shadow-pop) !important; }
+  #urlbar:not([focused], [open]) #urlbar-input { text-align: center; }
+  :root[sill-density="compact"] #nav-bar { min-height: 34px; } :root[sill-density="roomy"] #nav-bar { padding-block: 5px; }
+  .tabbrowser-tab[selected] .tab-label { font-weight: 550; }
+  tab-group:not(:has(.tabbrowser-tab:not([hidden]))) { display: none !important; }
+
+  /* The page rests on the desk like a sheet */
+  :root[sill-inset]:not([inDOMFullscreen]) #tabbrowser-tabbox { margin-inline: var(--sill-gap) !important; }
+  :root[sill-inset]:not([inDOMFullscreen], [sill-ledge]) #tabbrowser-tabbox { margin-bottom: var(--sill-gap) !important; }
+  :root[sill-inset]:not([inDOMFullscreen]) #tabbrowser-tabpanels { overflow: visible !important; }
+  :root[sill-inset]:not([inDOMFullscreen]) .browserContainer { border-radius: var(--sill-radius) !important; overflow: clip; box-shadow: var(--sill-shadow-page) !important; border: 0 !important; outline: 0 !important; }
+  :root[sill-inset]:not([inDOMFullscreen]) :is(.browserStack, .browserStack > browser) { border-radius: var(--sill-radius) !important; }
+  :root[sill-inset] #sidebar-box { border-radius: var(--sill-radius) !important; background: var(--sill-surface) !important; box-shadow: var(--sill-shadow-page); overflow: clip; margin: 0 !important; }
+}
+
+/* Ledge */
+#sill-ledge { display: none; }
+:root[sill-ledge]:not([inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"]) #sill-ledge { display: flex; }
+#sill-ledge { flex: none; align-items: center; gap: 3px; min-height: 30px; padding-inline: var(--sill-gap); color: var(--sill-text2); }
+#sill-ledge button { appearance: none; border: 0; background: none; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 6px; height: 24px; margin: 0; padding: 0 7px; border-radius: 12px; }
+#sill-ledge button:hover { background: var(--sill-hover); }
+#sill-ledge svg, #sill-panel svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+#sill-ledge img { width: 16px; height: 16px; }
+#sill-ledge .on { background: var(--sill-tint); color: var(--sill-accent); }
+#sill-ledge .sill-ws.on { background: color-mix(in srgb, var(--ws) 20%, transparent); color: var(--sill-text); font-weight: 550; }
+#sill-ledge .sill-ws.on svg { color: var(--ws); }
+#sill-ledge .over { box-shadow: 0 0 0 2px var(--ws); }
+#sill-ledge strong { padding: 0 8px; color: var(--sill-text); }
+.sill-status { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+:root[sill-ledge]:not([inFullscreen], [inDOMFullscreen]) #statuspanel { visibility: hidden; }
+#sill-ledge button:focus-visible, #sill-panel button:focus-visible { outline: 2px solid var(--sill-accent); outline-offset: 1px; }
+
+/* Side panel */
+#sill-panel { width: 380px; flex: none; display: flex; flex-direction: column; margin-inline-end: var(--sill-gap); background: var(--sill-surface); color: var(--sill-text); border-radius: var(--sill-radius); box-shadow: var(--sill-shadow-page); overflow: clip; }
+#sill-panel[hidden], :root[inDOMFullscreen] #sill-panel, #sill-panel [hidden] { display: none !important; }
+#sill-panel header { display: flex; align-items: center; padding: 6px 6px 6px 14px; }
+#sill-panel h2 { flex: 1; margin: 0; font-size: 1.12em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sill-panel button { appearance: none; border: 0; background: none; color: inherit; font: inherit; min-width: 30px; height: 30px; margin: 0; padding: 0 7px; border-radius: var(--sill-radius-s); display: inline-grid; place-items: center; }
+#sill-panel button:hover { background: var(--sill-hover); }
+.sill-panel-body { flex: 1; min-height: 0; display: flex; } .sill-panel-body > browser { flex: 1; }
+.sill-notes { flex: 1; overflow: auto; padding: 0 12px 12px; } .sill-note { margin-top: 10px; }
+.sill-note textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 9px 11px; border: 1px solid var(--sill-border); border-radius: var(--sill-radius-s); background: var(--sill-field); color: inherit; font: inherit; line-height: 1.5; }
+.sill-note footer { display: flex; justify-content: space-between; } #sill-panel .link { color: var(--sill-accent); }
