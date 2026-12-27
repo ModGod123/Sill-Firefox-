@@ -68,10 +68,63 @@ def brand(files):
     for name in [n for n in files if n.endswith("branding/brand.ftl")]:
         text = files[name].decode()
         text = re.sub(r"(-brand-(?:shorter|short|shortcut|full|product)-name = ).*", r"\1Sill", text)
-        text = re.sub(r"(-vendor-short-name = ).*", r"\1MJA GRAPHICS", text)
+        # -vendor-short-name stays Mozilla: those sentences say who receives data or vets add-ons, and that's true.
         files[name] = re.sub(r"trademarkInfo = .*", "trademarkInfo = Sill is built on Mozilla’s open-source Gecko engine. It is not made or endorsed by Mozilla.", text).encode()
     for name in [n for n in files if n.endswith("branding/brand.properties")]:
         files[name] = re.sub(r"(brand\w*Name=).*", r"\1Sill", files[name].decode()).encode()
+
+
+# Mozilla's drawings and logos. Its other services (VPN, Relay, Monitor) keep their own marks where they're named.
+ART = re.compile(r"(^|[-_])(kit|fox|foxy|firefox|mozilla)([-_.@]|$)|^(splash-logo|pbm-logo|focus-logo|history-empty|foxy)\.", re.I)
+WINDOW = b'<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 16 16" fill="none" stroke="context-fill" stroke-opacity="context-fill-opacity" stroke-width="1.25"><path d="M2.6 2.6h10.8v9H2.600zM8 2.600v9M2.600 7h10.800M1.500 13.500h13"/></svg>'
+
+
+def remove_art(files):
+    for name in files:
+        leaf = name.rsplit("/", 1)[-1]
+        if not ART.search(leaf) or "/webcompat/" in name or "/branding/" in name:
+            continue
+        kind = leaf.rsplit(".", 1)[-1].lower()
+        if kind == "svg":
+            head = files[name][:3000].decode("utf8", "ignore")
+            tag = re.search(r"<svg[^>]*>", head)
+            size = [re.search(rf'\s{a}="([\d.]+)', tag[0]) if tag else None for a in ("width", "height")]
+            w, h = (int(float(m[1])) if m else 0 for m in size)
+            box = re.search(r'viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)', head)
+            if not (w and h):
+                w, h = (int(float(box[1])), int(float(box[2]))) if box else (16, 16)
+            # Small ones are icons that need to show something; large ones are illustrations.
+            files[name] = WINDOW % (w, h) if w <= 32 else b'<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"/>' % (w, h)
+        elif kind in ("png", "webp", "gif"):
+            old = Image.open(io.BytesIO(files[name]))
+            out = io.BytesIO()
+            Image.new("RGBA" if kind != "gif" else "P", old.size, 0).save(out, kind.upper(), **({"transparency": 0} if kind == "gif" else {}))
+            files[name] = out.getvalue()
+        elif kind == "ico":
+            files[name] = (ROOT / "branding/icon.ico").read_bytes()
+
+
+def rename(files):
+    """Text that spells the product name out instead of using the brand variable."""
+    for name in [n for n in files if n.endswith("browser/appstrings.properties")]:
+        files[name] = re.sub(r"(?<!\.)\bFirefox\b", "Sill", files[name].decode()).encode()
+    for name in [n for n in files if n.endswith(("toolkit/branding/brandings.ftl", "browser/appExtensionFields.ftl", "toolkit/about/aboutAddons.ftl"))]:
+        text = files[name].decode()
+        for old, new in {"Firefox View": "Tab overview", "Firefox Labs": "Labs", "Firefox Home": "Sill Home", "Firefox Suggest": "Address bar suggestions", "Firefox Screenshots": "Screenshots", "Firefox Translations": "Translations", "Firefox Alpenglow": "Alpenglow", "a selection Firefox <a": "a selection Mozilla <a", ".title = Firefox only": ".title = Mozilla only"}.items():
+            text = text.replace(old, new)
+        files[name] = text.encode()
+    about = next((n for n in files if n.endswith("browser/aboutDialog.ftl")), None)
+    if about:
+        text = files[about].decode()
+        text = re.sub(r"community-2 = .*", '{x} is made by MJA GRAPHICS on the Gecko engine from <label data-l10n-name="community-mozillaLink">Mozilla</label> and its <label data-l10n-name="community-creditsLink">global community</label>. Mozilla doesn’t make or endorse it.'.replace("{x}", "community-2 = { -brand-short-name }"), text)
+        text = re.sub(r"(aboutDialog-version|aboutdialog-version-arch) = (?=\{ \$version \} \(\{ \$(?:bits|arch))", rf"\1 = {SILL_VERSION}, engine ", text)
+        files[about] = text.encode()
+        page = "chrome/browser/content/browser/aboutDialog.xhtml"
+        # These are Firefox's terms, donation and feedback pages.
+        for id_ in ("contributeDesc", "currentChannelText", "submit-feedback"):
+            swap(files, page, f'id="{id_}"', f'id="{id_}" style="display:none"')
+        for l10n in ("bottom-links-terms", "bottom-links-privacy"):
+            swap(files, page, f'data-l10n-id="{l10n}"', f'data-l10n-id="{l10n}" style="display:none"')
 
 
 def add_sill(files):
@@ -81,7 +134,8 @@ def add_sill(files):
     swap(files, "chrome/sill/Sill.sys.mjs", "@SILL_VERSION@", SILL_VERSION)
     files["chrome/sill/icon.png"] = icon(256)
     files["chrome/chrome.manifest"] += b"\ncontent sill sill/ contentaccessible=no\n"
-    files["defaults/preferences/zz-sill.js"] = (ROOT / "sill/prefs.js").read_bytes()
+    # Added to the end of the engine's own file: the order separate files load in isn't alphabetical.
+    files["defaults/preferences/firefox.js"] += b"\n" + (ROOT / "sill/prefs.js").read_bytes()
     page = "chrome/browser/content/browser/browser.xhtml"
     swap(files, page, "</head>", '<link rel="stylesheet" href="chrome://sill/content/sill.css" />\n<script src="chrome://sill/content/window.mjs" type="module"></script>\n</head>')
 
@@ -96,8 +150,24 @@ def main(engine, out):
     omni = out / "browser/omni.ja"
     files = read_omni(omni)
     brand(files)
+    rename(files)
+    remove_art(files)
     add_sill(files)
     write_omni(omni, files)
+
+    # The engine's own switches for features that belong to Mozilla: its updater would turn Sill back into
+    # Firefox, and the rest report to Mozilla or let it change settings remotely.
+    core = read_omni(out / "omni.ja")
+    flags = "modules/AppConstants.sys.mjs"
+    for flag in ("MOZ_UPDATER", "MOZ_CRASHREPORTER", "MOZ_NORMANDY", "MOZ_DATA_REPORTING"):
+        swap(core, flags, f"{flag}: true", f"{flag}: false")
+    text, n = re.subn(r"(MOZ_TELEMETRY_REPORTING:\s*(?://[^\n]*\n\s*)?)true", r"\1false", core[flags].decode())
+    assert n == 1, "can't find MOZ_TELEMETRY_REPORTING"
+    core[flags] = text.encode()
+    brand(core)
+    rename(core)
+    remove_art(core)
+    write_omni(out / "omni.ja", core)
 
     for size in (16, 32, 48, 64, 128):
         f = out / f"browser/chrome/icons/default/default{size}.png"

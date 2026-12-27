@@ -50,7 +50,7 @@
 #sill-ledge button { appearance: none; border: 0; background: none; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 6px; height: 24px; margin: 0; padding: 0 7px; border-radius: 12px; }
 #sill-ledge button:hover { background: var(--sill-hover); }
 #sill-ledge svg, #sill-panel svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-#sill-ledge img { width: 16px; height: 16px; }
+#sill-ledge img { width: 16px; height: 16px; -moz-context-properties: fill; fill: currentColor; }
 #sill-ledge .on { background: var(--sill-tint); color: var(--sill-accent); }
 #sill-ledge .sill-ws.on { background: color-mix(in srgb, var(--ws) 20%, transparent); color: var(--sill-text); font-weight: 550; }
 #sill-ledge .sill-ws.on svg { color: var(--ws); }
@@ -71,3 +71,6 @@
 .sill-notes { flex: 1; overflow: auto; padding: 0 12px 12px; } .sill-note { margin-top: 10px; }
 .sill-note textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 9px 11px; border: 1px solid var(--sill-border); border-radius: var(--sill-radius-s); background: var(--sill-field); color: inherit; font: inherit; line-height: 1.5; }
 .sill-note footer { display: flex; justify-content: space-between; } #sill-panel .link { color: var(--sill-accent); }
+
+/* Mozilla's feedback form and phone promotion */
+#feedbackPage, #appMenu_feedbackPage, #helpSwitchDevice, #appMenu_helpSwitchDevice { display: none !important; }

@@ -1,6 +1,5 @@
 // Sill's defaults. Everything here can be changed in Settings or about:config.
 pref("browser.aboutwelcome.enabled", false);
-pref("startup.homepage_welcome_url", "");
 pref("browser.startup.homepage_override.mstone", "ignore");
 pref("browser.shell.checkDefaultBrowser", false);
 pref("browser.startup.page", 3);
@@ -11,7 +10,6 @@ pref("datareporting.policy.dataSubmissionEnabled", false);
 pref("datareporting.usage.uploadEnabled", false);
 pref("toolkit.telemetry.enabled", false);
 pref("toolkit.telemetry.unified", false);
-pref("toolkit.telemetry.server", "");
 pref("toolkit.telemetry.archive.enabled", false);
 pref("browser.crashReports.unsubmittedCheck.autoSubmit2", false);
 pref("browser.newtabpage.activity-stream.showSponsored", false);
@@ -42,3 +40,12 @@ pref("sill.ledge", true);
 pref("sill.inset", true);
 // Closing the last tab in a workspace must not close the window that holds the others.
 pref("browser.tabs.closeWindowWithLastTab", false);
+pref("browser.startup.homepage.abouthome_cache.enabled", false);
+pref("browser.vpn_promo.enabled", false);
+pref("browser.promo.pin.enabled", false);
+pref("browser.promo.relay.enabled", false);
+pref("browser.promo.focus.enabled", false);
+pref("browser.discovery.enabled", false);
+pref("browser.newtabpage.activity-stream.asrouter.providers.cfr", "{}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.messaging-experiments", "{}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.onboarding", "{}");

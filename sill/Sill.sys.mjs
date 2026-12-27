@@ -121,23 +121,30 @@ function applyMode() {
   }
 }
 
-class AboutSill {
+/** Sill's settings, and its own page for new tabs, the home page and new private windows. */
+const PAGES = { sill: "settings", newtab: "newtab", home: "newtab", privatebrowsing: "newtab" };
+class AboutPage {
   QueryInterface = ChromeUtils.generateQI(["nsIAboutModule"]);
+  constructor(file) {
+    this.uri = Services.io.newURI(`chrome://sill/content/${file}.html`);
+  }
   getURIFlags() {
     return Ci.nsIAboutModule.ALLOW_SCRIPT | Ci.nsIAboutModule.IS_SECURE_CHROME_UI;
   }
   newChannel(uri, info) {
-    const c = Services.io.newChannelFromURIWithLoadInfo(Services.io.newURI("chrome://sill/content/settings.html"), info);
+    const c = Services.io.newChannelFromURIWithLoadInfo(this.uri, info);
     c.owner = Services.scriptSecurityManager.getSystemPrincipal();
     c.originalURI = uri;
     return c;
   }
   getChromeURI() {
-    return Services.io.newURI("chrome://sill/content/settings.html");
+    return this.uri;
   }
 }
-const factory = { createInstance: iid => new AboutSill().QueryInterface(iid), QueryInterface: ChromeUtils.generateQI(["nsIFactory"]) };
-Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(Components.ID("{5b1f0d3c-6a0e-4a43-9f43-51119c3f1e01}"), "Sill settings", "@mozilla.org/network/protocol/about;1?what=sill", factory);
+for (const [name, file] of Object.entries(PAGES)) {
+  const factory = { createInstance: iid => new AboutPage(file).QueryInterface(iid), QueryInterface: ChromeUtils.generateQI(["nsIFactory"]) };
+  Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(Components.ID(Services.uuid.generateUUID().toString()), `about:${name}`, `@mozilla.org/network/protocol/about;1?what=${name}`, factory);
+}
 
 const observer = {
   observe(_subject, topic, pref) {
