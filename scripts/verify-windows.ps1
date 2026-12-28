@@ -42,6 +42,10 @@ Check 'A link opens in the running Sill' {
   if ((Window).MainWindowTitle -match 'Firefox') { throw (Window).MainWindowTitle }
   Shot 'link'
 }
+Check 'A crafted link cannot add options' {
+  $p = Start-Process "$app\Sill.exe" '-osint', '-url', 'https://example.com', '-headless' -PassThru -Wait
+  $p.ExitCode -eq 1 -and (Window).MainWindowTitle -like 'Opened by Windows*'
+}
 Check "Google's sign-in page loads" {
   Start-Process "$app\Sill.exe" '-osint', '-url', '"https://accounts.google.com/signin"'
   $ok = WaitFor { (Window).MainWindowTitle -match 'Google' }; Start-Sleep 4; Shot 'google'; if (!$ok) { throw "title is $((Window).MainWindowTitle)" }

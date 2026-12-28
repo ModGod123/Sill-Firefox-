@@ -16,7 +16,7 @@ if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Mozill
 
 python build.py engine/core out/Sill/engine
 Push-Location launcher
-windres "-DVER=$($version -replace '\.', ','),0" launcher.rc -O coff -o launcher.o
+windres launcher.rc -O coff -o launcher.o
 gcc -O2 -Wall -municode -mwindows -s -static -o ../out/Sill/Sill.exe launcher.c launcher.o
 Remove-Item launcher.o
 Pop-Location
@@ -25,8 +25,8 @@ Pop-Location
 $rcedit = "$env:TEMP/rcedit.exe"
 Invoke-WebRequest https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe -OutFile $rcedit
 if ((Get-FileHash $rcedit).Hash -ne '3E7801DB1A5EDBEC91B49A24A094AAD776CB4515488EA5A4CA2289C400EADE2A') { throw "rcedit has hash $((Get-FileHash $rcedit).Hash)" }
-foreach ($exe in Get-ChildItem out/Sill/engine -Filter *.exe) {
-  & $rcedit $exe.FullName --set-icon branding/icon.ico --set-version-string FileDescription Sill --set-version-string ProductName Sill --set-version-string CompanyName 'MJA GRAPHICS' --set-version-string LegalTrademarks ''
+foreach ($exe in Get-ChildItem out/Sill -Filter *.exe -Recurse) {
+  & $rcedit $exe.FullName --set-icon branding/icon.ico --set-file-version $version --set-product-version $version --set-version-string FileDescription Sill --set-version-string ProductName Sill --set-version-string CompanyName 'MJA GRAPHICS' --set-version-string LegalTrademarks ''
 }
 Copy-Item LICENSE out/Sill/LICENSE.txt
 
