@@ -49,3 +49,6 @@ pref("browser.discovery.enabled", false);
 pref("browser.newtabpage.activity-stream.asrouter.providers.cfr", "{}");
 pref("browser.newtabpage.activity-stream.asrouter.providers.messaging-experiments", "{}");
 pref("browser.newtabpage.activity-stream.asrouter.providers.onboarding", "{}");
+// Mozilla's first-run terms screen. It speaks for Firefox and says data is sent, which isn't so here.
+pref("browser.preonboarding.enabled", false);
+pref("termsofuse.bypassNotification", true);

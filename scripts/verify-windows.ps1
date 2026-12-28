@@ -21,7 +21,7 @@ Check 'The installer opens' {
   Get-Process | Where-Object { $_.ProcessName -like 'Sill-Gecko-Setup*' } | Stop-Process -Force
 }
 Check 'Silent install' { $p = Start-Process $setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/TASKS=desktop' -PassThru -Wait; $p.ExitCode -eq 0 -and (Test-Path "$app\Sill.exe") -and (Test-Path "$app\engine\firefox.exe") }
-Check 'Programs carry the Sill name' { $bad = Get-ChildItem $app -Recurse -Filter *.exe | Where-Object { $_.VersionInfo.FileDescription -ne 'Sill' -and $_.Name -notlike 'unins*' }; if ($bad) { throw "$($bad.Name)" } }
+Check 'Programs carry the Sill name' { $bad = Get-ChildItem $app -Recurse -Filter *.exe | Where-Object { $_.VersionInfo.FileDescription -ne 'Sill' -and $_.Name -notlike 'unins*' }; if ($bad) { throw ($bad | ForEach-Object { "$($_.Name)=[$($_.VersionInfo.FileDescription)]" }) } }
 Check 'Shortcut and browser registration' {
   (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Sill Gecko.lnk") -and
   (Get-ItemProperty 'HKCU:\Software\RegisteredApplications').'Sill Gecko' -and
@@ -41,6 +41,10 @@ Check 'A link opens in the running Sill' {
   if (!(WaitFor { (Window).MainWindowTitle -like 'Opened by Windows*' })) { throw "title is $((Window).MainWindowTitle)" }
   if ((Window).MainWindowTitle -match 'Firefox') { throw (Window).MainWindowTitle }
   Shot 'link'
+}
+Check "Google's sign-in page loads" {
+  Start-Process "$app\Sill.exe" '-osint', '-url', '"https://accounts.google.com/signin"'
+  $ok = WaitFor { (Window).MainWindowTitle -match 'Google' }; Start-Sleep 4; Shot 'google'; if (!$ok) { throw "title is $((Window).MainWindowTitle)" }
 }
 Check 'Closing the window ends every process' { CloseSill }
 Check 'Taskbar identity matches the shortcut' {

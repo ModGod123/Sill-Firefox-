@@ -222,7 +222,7 @@ EnableProfileMigrator=1
 Enabled=0
 """)
     # Mozilla's updater would replace Sill with Firefox, and its helpers report home.
-    for junk in ("updater", "updater.exe", "updater.ini", "update-settings.ini", "precomplete", "removed-files", "pingsender", "pingsender.exe", "crashreporter", "crashreporter.exe", "crashreporter.ini", "crashhelper", "crashhelper.exe", "default-browser-agent.exe", "defaultagent.ini", "defaultagent_localized.ini", "maintenanceservice.exe", "maintenanceservice_installer.exe", "private_browsing.exe", "firefox.VisualElementsManifest.xml", "private_browsing.VisualElementsManifest.xml", "browser/VisualElements", "uninstall", "installation_telemetry.json", "postSigningData", "distribution"):
+    for junk in ("updater", "updater.exe", "updater.ini", "update-settings.ini", "precomplete", "removed-files", "pingsender", "pingsender.exe", "crashreporter", "crashreporter.exe", "crashreporter.ini", "crashhelper", "crashhelper.exe", "default-browser-agent.exe", "defaultagent.ini", "defaultagent_localized.ini", "maintenanceservice.exe", "maintenanceservice_installer.exe", "private_browsing.exe", "firefox.VisualElementsManifest.xml", "private_browsing.VisualElementsManifest.xml", "browser/VisualElements", "uninstall", "desktop-launcher", "installation_telemetry.json", "postSigningData", "distribution"):
         p = out / junk
         shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
     print(f"Sill {SILL_VERSION} on engine {version} in {out}")
