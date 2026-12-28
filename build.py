@@ -120,8 +120,8 @@ def rename(files):
         text = re.sub(r"(aboutDialog-version|aboutdialog-version-arch) = (?=\{ \$version \} \(\{ \$(?:bits|arch))", rf"\1 = {SILL_VERSION}, engine ", text)
         files[about] = text.encode()
         page = "chrome/browser/content/browser/aboutDialog.xhtml"
-        # These are Firefox's terms, donation and feedback pages.
-        for id_ in ("contributeDesc", "currentChannelText", "submit-feedback"):
+        # These are Firefox's update check, terms, donation and feedback pages.
+        for id_ in ("contributeDesc", "currentChannelText", "submit-feedback", "updateDeck", "releasenotes"):
             swap(files, page, f'id="{id_}"', f'id="{id_}" style="display:none"')
         for l10n in ("bottom-links-terms", "bottom-links-privacy"):
             swap(files, page, f'data-l10n-id="{l10n}"', f'data-l10n-id="{l10n}" style="display:none"')
@@ -138,6 +138,31 @@ def add_sill(files):
     files["defaults/preferences/firefox.js"] += b"\n" + (ROOT / "sill/prefs.js").read_bytes()
     page = "chrome/browser/content/browser/browser.xhtml"
     swap(files, page, "</head>", '<link rel="stylesheet" href="chrome://sill/content/sill.css" />\n<script src="chrome://sill/content/window.mjs" type="module"></script>\n</head>')
+
+
+def default_browser(core):
+    """Windows only knows Sill by the name the installer registers, not by the one compiled into the engine."""
+    shell = "moz-src/browser/components/shell/ShellService.sys.mjs"
+    for method in ("isDefaultBrowser(startupCheck, forAllTypes) {", "isDefaultBrowserAsync(startupCheck, forAllTypes) {"):
+        swap(core, shell, method, method + """
+    if (AppConstants.platform == "win") {
+      this._checkedThisSession ||= startupCheck;
+      const key = Cc["@mozilla.org/windows-registry-key;1"].createInstance(Ci.nsIWindowsRegKey);
+      try {
+        key.open(key.ROOT_KEY_CURRENT_USER, "Software\\\\Microsoft\\\\Windows\\\\Shell\\\\Associations\\\\UrlAssociations\\\\https\\\\UserChoice", key.ACCESS_READ);
+        return key.readStringValue("ProgId") == "SillGeckoHTML";
+      } catch {
+        return false;
+      } finally {
+        key.close();
+      }
+    }""")
+    swap(core, shell, "async setDefaultBrowser(forAllUsers) {", """async setDefaultBrowser(forAllUsers) {
+    if (AppConstants.platform == "win") {
+      // Windows lets only the person choose, so take them to the right page.
+      Cc["@mozilla.org/uriloader/external-protocol-service;1"].getService(Ci.nsIExternalProtocolService).loadURI(Services.io.newURI("ms-settings:defaultapps?registeredAppUser=Sill%20Gecko"), Services.scriptSecurityManager.getSystemPrincipal());
+      return;
+    }""")
 
 
 def main(engine, out):
@@ -164,6 +189,7 @@ def main(engine, out):
     text, n = re.subn(r"(MOZ_TELEMETRY_REPORTING:\s*(?://[^\n]*\n\s*)?)true", r"\1false", core[flags].decode())
     assert n == 1, "can't find MOZ_TELEMETRY_REPORTING"
     core[flags] = text.encode()
+    default_browser(core)
     brand(core)
     rename(core)
     remove_art(core)

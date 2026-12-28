@@ -1,0 +1,31 @@
+name: Windows build
+on: { workflow_dispatch: }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13' }
+      - run: pip install pillow marionette_driver==3.8.0
+      - name: Build
+        shell: pwsh
+        run: ./scripts/windows.ps1
+      - name: Install and test on Windows
+        id: verify
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/verify-windows.ps1
+      - name: Publish the download
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}', OUTCOME: '${{ steps.verify.outcome }}' }
+        run: |
+          $tag = "build-$env:GITHUB_RUN_NUMBER"
+          Remove-Item test-results/*.log -ErrorAction SilentlyContinue
+          Compress-Archive test-results/* test-results.zip -Force
+          "Windows checks: **$env:OUTCOME**`n`n" + (Get-Content test-results/summary.md -Raw -ErrorAction SilentlyContinue) | Out-File notes.md -Encoding utf8
+          $files = (Get-ChildItem release/Sill-*).FullName + 'test-results.zip'
+          gh release create $tag @files --title "Sill $((Get-Content VERSION -Raw).Trim()) on Gecko $((Get-Content ENGINE_VERSION -Raw).Trim()) ($tag)" --notes-file notes.md --target $env:GITHUB_SHA $(if ($env:OUTCOME -ne 'success') { '--prerelease' })
+          if ($env:OUTCOME -ne 'success') { exit 1 }

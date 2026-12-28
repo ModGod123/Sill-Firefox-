@@ -61,7 +61,7 @@
 #sill-ledge button:focus-visible, #sill-panel button:focus-visible { outline: 2px solid var(--sill-accent); outline-offset: 1px; }
 
 /* Side panel */
-#sill-panel { width: 380px; flex: none; display: flex; flex-direction: column; margin-inline-end: var(--sill-gap); background: var(--sill-surface); color: var(--sill-text); border-radius: var(--sill-radius); box-shadow: var(--sill-shadow-page); overflow: clip; }
+#sill-panel { order: 100; /* #browser's own children are numbered */ width: 380px; flex: none; display: flex; flex-direction: column; margin-inline-end: var(--sill-gap); background: var(--sill-surface); color: var(--sill-text); border-radius: var(--sill-radius); box-shadow: var(--sill-shadow-page); overflow: clip; }
 #sill-panel[hidden], :root[inDOMFullscreen] #sill-panel, #sill-panel [hidden] { display: none !important; }
 #sill-panel header { display: flex; align-items: center; padding: 6px 6px 6px 14px; }
 #sill-panel h2 { flex: 1; margin: 0; font-size: 1.12em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
