@@ -1,0 +1,18 @@
+/* Bookmarks, history and downloads, in the sidebar and as pages. Uses --s-* so it works in both. */
+.sill-icon { flex: none; -moz-context-properties: fill, stroke; fill: currentColor; stroke: currentColor; object-fit: contain; }
+.item { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px; border-radius: var(--s-radius); white-space: nowrap; }
+.item:hover, .dl:hover { background: var(--s-hover); }
+.item .t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: inherit; text-decoration: none; }
+.item .d { flex: 0 10 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--s-text2); }
+.when { color: var(--s-text2); flex: none; font-variant-numeric: tabular-nums; }
+.acts { display: flex; margin-inline-start: auto; opacity: 0; flex: none; } .item:is(:hover, :focus-within) .acts { opacity: 1; } .acts + .when { margin-inline-start: 0; }
+.ib { appearance: none; border: 0; background: none; color: inherit; width: 24px; height: 24px; min-width: 0; min-height: 0; padding: 0; margin: 0; border-radius: 7px; display: inline-grid; place-items: center; flex: none; }
+.ib:hover { background: var(--s-hover); }
+.day { margin: 0; padding: 16px 8px 6px; font-size: 1em; font-weight: 600; } .day:first-child { padding-top: 0; }
+summary.item { list-style: none; } .folder > summary > .sill-icon:first-child { margin-inline: -4px; } .folder[open] > summary > .sill-icon:first-child { rotate: 90deg; }
+.kids { padding-inline-start: 18px; }
+.empty { padding: 24px 8px; max-width: 46ch; } .empty h3 { margin: 0 0 4px; font-size: 1.15em; font-weight: 600; } .empty p { margin: 0; color: var(--s-text2); white-space: normal; }
+.dl { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--s-radius); } .dl .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.dl button.t { appearance: none; border: 0; background: none; color: inherit; font: inherit; font-weight: 550; padding: 0; margin: 0; min-height: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; } .dl button.t:disabled { font-weight: 400; color: var(--s-text2); }
+.dl small { color: var(--s-text2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.dl progress { appearance: none; width: 100%; height: 4px; margin-top: 5px; border: 0; border-radius: 2px; background: var(--s-hover); overflow: hidden; } .dl progress::-moz-progress-bar { background: var(--s-accent); }

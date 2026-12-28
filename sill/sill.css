@@ -1,3 +1,4 @@
+@import url("chrome://sill/content/lists.css");
 /* Sill's look, laid over the engine's own interface. --sill-* values come from the theme (theme.sys.mjs). */
 @font-face { font-family: "Hanken Grotesk"; src: url("chrome://sill/content/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; }
 
@@ -25,15 +26,60 @@
   #navigator-toolbox, #browser, #nav-bar, #TabsToolbar, #PersonalToolbar { background: transparent !important; border: 0 !important; box-shadow: none !important; }
   #navigator-toolbox, #sill-ledge, #sill-panel, #sidebar-container { font-family: var(--sill-font); font-size: var(--sill-fs); }
 
-  /* Toolbar and address bar */
+  /* Toolbar */
+  #nav-bar { padding-inline: calc(var(--sill-gap) - 2px) !important; min-height: var(--sill-row) !important; --toolbarbutton-inner-padding: 7px !important; --toolbarbutton-outer-padding: 1px !important; }
   #nav-bar .toolbarbutton-icon, #nav-bar .toolbarbutton-badge-stack, #TabsToolbar .toolbarbutton-icon { border-radius: var(--sill-radius-s) !important; }
-  :root:not([remotecontrol]) .urlbar-background, :root[sill-shot] .urlbar-background { background: var(--sill-field) !important; border: var(--sill-bw) solid var(--sill-border) !important; border-radius: calc(var(--sill-radius-s) + 2px) !important; }
+  #PanelUI-button, #sidebar-button, #star-button-box, #reader-mode-button, #alltabs-button, .searchmode-switcher, #tracking-protection-icon-container, #identity-icon-label, #trust-label, .urlbar-go-button, .urlbar-search-button { display: none !important; }
+  toolbarbutton[id^="sill-"] { -moz-context-properties: fill, fill-opacity, stroke; }
+  #sill-sidebar { list-style-image: url("chrome://sill/content/icons/sidebar.svg"); } #sill-bookmark { list-style-image: url("chrome://sill/content/icons/bookmark.svg"); } #sill-bookmark[on] { list-style-image: url("chrome://sill/content/icons/bookmark-on.svg"); }
+  #sill-shield { list-style-image: url("chrome://sill/content/icons/shield.svg"); } #sill-shield[off] { list-style-image: url("chrome://sill/content/icons/shield-off.svg"); } #sill-reader { list-style-image: url("chrome://sill/content/icons/reader.svg"); }
+  #sill-split { list-style-image: url("chrome://sill/content/icons/split.svg"); } #sill-menu { list-style-image: url("chrome://sill/content/icons/menu.svg"); }
+  toolbarbutton[id^="sill-"][disabled] { opacity: 0.35; }
+  toolbarbutton[id^="sill-"]:is([on], [open]) .toolbarbutton-icon { background: var(--sill-tint) !important; color: var(--sill-accent) !important; fill: var(--sill-accent) !important; }
+  #sill-shield { position: relative; }
+  #sill-shield[sill-count]::after { content: attr(sill-count); position: absolute; inset-inline-end: 1px; bottom: 2px; min-width: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 7px; background: var(--sill-accent); color: var(--sill-on-accent); font: 600 10px / 14px var(--sill-font); text-align: center; pointer-events: none; }
+
+  /* Address bar */
+  :root:not([remotecontrol]) .urlbar-background, :root[sill-shot] .urlbar-background { background: var(--sill-field) !important; border: var(--sill-bw) solid var(--sill-border) !important; border-radius: calc(var(--sill-radius-s) + 2px) !important; outline: 0 !important; }
+  #urlbar:hover:not([focused]) .urlbar-background { border-color: var(--sill-text2) !important; }
   #urlbar[focused] .urlbar-background { background: var(--sill-surface) !important; border-color: var(--sill-accent) !important; box-shadow: 0 0 0 3px var(--sill-tint) !important; }
-  #urlbar[open] .urlbar-background { box-shadow: var(--sill-shadow-pop) !important; }
+  #urlbar[open] .urlbar-background { box-shadow: var(--sill-shadow-pop) !important; border-radius: var(--sill-radius) !important; }
   #urlbar:not([focused], [open]) #urlbar-input { text-align: center; }
-  :root[sill-density="compact"] #nav-bar { min-height: 34px; } :root[sill-density="roomy"] #nav-bar { padding-block: 5px; }
+  #urlbar-container { max-width: 860px; }
+  #trust-icon-container, #identity-box { background: transparent !important; } #identity-icon-box, #trust-icon-container { border-radius: 7px !important; } #trust-icon-container:hover, #identity-icon-box:hover { background: var(--sill-hover) !important; }
+  #sill-address { position: absolute; inset: 0; display: none; place-items: center; font-weight: 550; color: var(--sill-text); pointer-events: none; }
+  :root[sill-named] #urlbar:not([focused], [open]) #sill-address { display: grid; } :root[sill-named] #urlbar:not([focused], [open]) #urlbar-input { color: transparent !important; }
+  :root[sill-named] :is(#identity-box, #trust-icon-container) { visibility: hidden; }
+  .urlbar-input-container { position: relative; }
+  .urlbarView { margin-inline: 0 !important; width: auto !important; } .urlbarView-body-inner { border: 0 !important; } .urlbarView-row { padding: 0 !important; } .urlbarView-row-inner { min-height: calc(var(--sill-row) - 6px) !important; border-radius: calc(var(--sill-radius) - 5px) !important; padding-block: 0 !important; align-items: center !important; }
+  .urlbarView .search-one-offs { display: none !important; }
+
+  /* Tabs */
+  #TabsToolbar { padding-inline-start: calc(var(--sill-gap) - 3px); } .titlebar-spacer { display: none !important; }
+  #tabbrowser-tabs { --tab-min-height: calc(var(--sill-row) - 8px) !important; min-height: var(--sill-row) !important; }
+  .tab-background { margin-block: 3px !important; min-height: calc(var(--sill-row) - 8px) !important; border: 0 !important; outline: 0 !important; } .tab-label-container { font-size: var(--sill-fs); }
   .tabbrowser-tab[selected] .tab-label { font-weight: 550; }
+  .tabbrowser-tab:not([pinned], [selected], :hover) .tab-close-button { visibility: hidden; }
+  .tab-close-button { border-radius: 6px !important; }
+  .tab-group-label { border-radius: 12px !important; font-weight: 600 !important; }
+  :root[sill-density="compact"] #nav-bar { min-height: 34px !important; } :root[sill-density="roomy"] #nav-bar { padding-block: 4px !important; }
   tab-group:not(:has(.tabbrowser-tab:not([hidden]))) { display: none !important; }
+  @media not -moz-pref("sidebar.verticalTabs") { #sidebar-container, #sidebar-launcher-splitter { display: none !important; } }
+  #sidebar-container, #sidebar-main { background: transparent !important; }
+
+  /* Bookmarks bar and find bar */
+  #PersonalToolbar { padding-inline: var(--sill-gap) !important; } #PersonalToolbar .bookmark-item { border-radius: 7px !important; padding: 3px 8px !important; }
+  findbar { margin: 0 !important; border: 0 !important; background: var(--sill-surface) !important; color: var(--sill-text) !important; border-bottom: 1px solid var(--sill-border) !important; font-family: var(--sill-font); }
+
+  /* Menus */
+  menupopup, panel { font-family: var(--sill-font) !important; font-size: var(--sill-fs) !important; --panel-shadow: var(--sill-shadow-pop) !important; }
+  menupopup { --panel-padding: 5px !important; --panel-padding-block: 5px !important; appearance: none !important; }
+  menupopup > :is(menuitem, menu) { appearance: none !important; min-height: calc(var(--sill-row) - 12px) !important; margin: 0 !important; padding: 0 10px !important; border-radius: calc(var(--sill-radius) - 5px) !important; }
+  menupopup > :is(menuitem, menu)[_moz-menuactive]:not([disabled]) { background: var(--sill-accent) !important; color: var(--sill-on-accent) !important; }
+  menupopup > :is(menuitem, menu)[_moz-menuactive]:not([disabled]) :is(.menu-accel, .menu-iconic-accel, .menu-accel-container label, .menu-accel-container) { color: inherit !important; }
+  :is(.menu-accel, .menu-iconic-accel) { color: var(--sill-text2) !important; margin-inline-start: 24px !important; }
+  menupopup > menuseparator { appearance: none !important; margin: 5px 8px !important; padding: 0 !important; border: 0 !important; border-top: 1px solid var(--sill-border) !important; opacity: 0.7; } menuseparator::before { display: none !important; }
+  #sill-popup { min-width: 230px; }
 
   /* The page rests on the desk like a sheet */
   :root[sill-inset]:not([inDOMFullscreen]) #tabbrowser-tabbox { margin-inline: var(--sill-gap) !important; }
@@ -61,17 +107,34 @@
 :root[sill-ledge]:not([inFullscreen], [inDOMFullscreen]) #statuspanel { visibility: hidden; }
 #sill-ledge button:focus-visible, #sill-panel button:focus-visible { outline: 2px solid var(--sill-accent); outline-offset: 1px; }
 
-/* Side panel */
-#sill-panel { order: 100; /* #browser's own children are numbered */ width: 380px; flex: none; display: flex; flex-direction: column; margin-inline-end: var(--sill-gap); background: var(--sill-surface); color: var(--sill-text); border-radius: var(--sill-radius); box-shadow: var(--sill-shadow-page); overflow: clip; }
+/* Sidebar */
+#sill-panel { order: 100; /* #browser's own children are numbered */ position: relative; flex: none; display: flex; flex-direction: column; margin-inline-end: var(--sill-gap); background: var(--sill-surface); color: var(--sill-text); border-radius: var(--sill-radius); box-shadow: var(--sill-shadow-page); --s-hover: var(--sill-hover); --s-text2: var(--sill-text2); --s-accent: var(--sill-accent); --s-radius: var(--sill-radius-s); }
+#sill-panel[sill-left] { order: -1; margin-inline: var(--sill-gap) 0; }
 #sill-panel[hidden], :root[inDOMFullscreen] #sill-panel, #sill-panel [hidden] { display: none !important; }
-#sill-panel header { display: flex; align-items: center; padding: 6px 6px 6px 14px; }
-#sill-panel h2 { flex: 1; margin: 0; font-size: 1.12em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#sill-panel button { appearance: none; border: 0; background: none; color: inherit; font: inherit; min-width: 30px; height: 30px; margin: 0; padding: 0 7px; border-radius: var(--sill-radius-s); display: inline-grid; place-items: center; }
-#sill-panel button:hover { background: var(--sill-hover); }
-.sill-panel-body { flex: 1; min-height: 0; display: flex; } .sill-panel-body > browser { flex: 1; }
+.sill-side-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px; border-bottom: 1px solid color-mix(in srgb, var(--sill-border) 50%, transparent); }
+#sill-panel .sill-side-tabs .ib { width: 32px; height: 32px; border-radius: var(--sill-radius-s); } #sill-panel .ib.on { background: var(--sill-tint); color: var(--sill-accent); }
+#sill-panel header { display: flex; align-items: center; gap: 6px; padding: 10px 10px 8px 14px; }
+#sill-panel h2 { flex: 1; margin: 0; font-size: 1.15em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sill-panel button:not(.t) { appearance: none; border: 0; background: none; color: inherit; font: inherit; } #sill-panel header button:not(.link), .sill-notes button:not(.link) { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; margin: 0; border-radius: 7px; } #sill-panel button:not(.link, .t):hover { background: var(--sill-hover); }
+#sill-panel .link { color: var(--sill-accent); text-decoration: underline; text-underline-offset: 2px; padding: 0; margin: 0; }
+#sill-panel .sill-search { margin: 0 10px 8px; height: 32px; padding: 0 10px; border-radius: var(--sill-radius-s); border: 1px solid var(--sill-border); background: var(--sill-field); color: inherit; font: inherit; }
+#sill-panel .sill-search:focus { outline: 0; border-color: var(--sill-accent); box-shadow: 0 0 0 3px var(--sill-tint); }
+.sill-panel-body { flex: 1; min-height: 0; display: flex; border-radius: 0 0 var(--sill-radius) var(--sill-radius); overflow: clip; } .sill-panel-body > browser { flex: 1; }
+.sill-list { flex: 1; min-width: 0; overflow: auto; padding: 0 8px 10px; scrollbar-width: thin; }
+.sill-resizer { position: absolute; inset-block: 0; inset-inline-start: calc(-1 * max(var(--sill-gap), 6px)); width: max(var(--sill-gap), 6px); cursor: ew-resize; } #sill-panel[sill-left] .sill-resizer { inset-inline: auto calc(-1 * max(var(--sill-gap), 6px)); }
 .sill-notes { flex: 1; overflow: auto; padding: 0 12px 12px; } .sill-note { margin-top: 10px; }
 .sill-note textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 9px 11px; border: 1px solid var(--sill-border); border-radius: var(--sill-radius-s); background: var(--sill-field); color: inherit; font: inherit; line-height: 1.5; }
-.sill-note footer { display: flex; justify-content: space-between; } #sill-panel .link { color: var(--sill-accent); }
+.sill-note footer { display: flex; justify-content: space-between; align-items: center; }
+
+/* Small card, used by tracker protection */
+#sill-card-panel { appearance: none; margin: 0; --panel-padding: 0; --panel-shadow: none; background: transparent; border: 0; }
+.sill-card { width: 270px; margin: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--sill-surface); color: var(--sill-text); border-radius: var(--sill-radius); box-shadow: 0 0 0 1px var(--sill-hover), 0 4px 10px rgb(10 20 24 / 0.25); font-family: var(--sill-font); font-size: var(--sill-fs); }
+.sill-card h3 { margin: 0; font-size: 1.15em; font-weight: 600; overflow-wrap: anywhere; } .sill-card p { margin: 0; color: var(--sill-text2); } .sill-card label { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sill-card small { display: block; color: var(--sill-text2); }
+.sill-card button { appearance: none; border: 0; height: 32px; padding: 0 14px; margin: 0; border-radius: var(--sill-radius-s); background: var(--sill-hover); color: inherit; font: inherit; font-weight: 550; text-align: start; } .sill-card button:hover { background: var(--sill-press); }
+.sill-switch { appearance: none; width: 38px; height: 22px; margin: 0; border: 0; border-radius: 11px; background: var(--sill-press); position: relative; flex: none; } .sill-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: translate var(--sill-speed); } .sill-switch:checked { background: var(--sill-accent); } .sill-switch:checked::before { translate: 16px; }
 
 /* Mozilla's feedback form and phone promotion */
 #feedbackPage, #appMenu_feedbackPage, #helpSwitchDevice, #appMenu_helpSwitchDevice { display: none !important; }
+
+/* Menu entries for Mozilla services and things Sill does elsewhere */
+#context_askChat, #context_createAITab, #context_aiSeparator, #context_sendTabToDevice, #context_shareTabURL, #context-ask-chat, #context-create-aitab, #context-sendlinktodevice, #context-sendpagetodevice, #context-openlinksmartwindow, #context-previewlink, #context-use-mini-window, #context-visual-search, #use-relay-mask, #toolbar-context-toggle-vertical-tabs, #toolbar-context-customize-sidebar { display: none !important; }

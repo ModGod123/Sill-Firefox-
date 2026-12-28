@@ -276,7 +276,7 @@ def new_tab_page(s):
     s.until("return gBrowser.selectedBrowser.currentURI.spec == args[0]", "the typed address", URL + "typed")
 
 
-PAGES = ["preferences#" + p for p in ("general", "home", "search", "privacy", "sync", "appearance", "downloads", "tabsBrowsing", "accessibility", "languages", "ai", "passwordsAutofill", "permissionsData", "about")] + ["addons", "config", "logins", "processes", "support", "license", "downloads", "sill", "sill#layout", "sill#workspaces", "sill#css", "sill#more", "newtab", "about", "firefoxview", "protections", "profiles", "networking", "performance", "memory", "certificate", "unloads", "policies", "webrtc", "serviceworkers", "translations", "keyboard", "http://127.0.0.1:9/"]
+PAGES = ["preferences#" + p for p in ("general", "home", "search", "privacy", "sync", "appearance", "downloads", "tabsBrowsing", "accessibility", "languages", "ai", "passwordsAutofill", "permissionsData", "about")] + ["addons", "config", "logins", "processes", "support", "license", "downloads", "bookmarks", "history", "sill", "sill#appearance", "sill#search", "sill#privacy", "sill#layout", "sill#workspaces", "sill#css", "sill#more", "newtab", "about", "firefoxview", "protections", "profiles", "networking", "performance", "memory", "certificate", "unloads", "policies", "webrtc", "serviceworkers", "translations", "keyboard", "http://127.0.0.1:9/"]
 # Text whose color is too close to what's behind it, looking inside components as well.
 HARD_TO_READ = """
 const rgb = c => { const m = c.match(/[\\d.]+/g)?.map(Number) ?? [0,0,0,0]; const k = c.startsWith('color(') ? 255 : 1; return [m[0]*k, m[1]*k, m[2]*k, m[3] ?? 1]; };
@@ -344,6 +344,98 @@ def firefox_themes_do_not_leak_in(s):
     after = s.js(colors)
     s.js("const {AddonManager: A} = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs'); await (await A.getAddonByID('default-theme@mozilla.org')).enable()")
     assert before == after, [a for a, b in zip(after, before) if a != b]
+
+
+@check
+def toolbar_is_sills(s):
+    ids = s.js("return [...document.querySelectorAll('#nav-bar toolbarbutton, #nav-bar #urlbar-container')].filter(e => e.getBoundingClientRect().width && getComputedStyle(e).visibility != 'hidden' && !e.closest('#urlbar')).map(e => e.id)")
+    want = ["sill-sidebar", "back-button", "forward-button", "reload-button", "urlbar-container", "sill-bookmark", "sill-shield", "sill-reader", "sill-split", "unified-extensions-button", "downloads-button", "sill-menu"]
+    assert ids == want, ids
+
+
+@check
+def main_menu(s):
+    s.js("document.getElementById('sill-menu').doCommand()")
+    s.until("return document.getElementById('sill-popup')?.state == 'open'", "the menu")
+    labels = s.js("return [...document.querySelectorAll('#sill-popup > :is(menu, menuitem)')].map(m => m.getAttribute('label'))")
+    assert labels[0] == "New tab" and labels[-1] == "Settings" and "Downloads" in labels, labels
+    n = s.js("return gBrowser.tabs.length")
+    s.js("const p = document.getElementById('sill-popup'); p.querySelector('[label=History]').doCommand(); p.hidePopup()")
+    s.until("return gBrowser.selectedBrowser.contentDocument?.title == 'History'", "the history page")
+    s.js("gBrowser.removeTab(gBrowser.selectedTab)")
+    assert s.js("return !document.getElementById('sill-popup')")
+
+
+@check
+def sidebar_and_library(s):
+    s.js(OPEN, URL + "visited")
+    s.js("const {PlacesUtils: P} = ChromeUtils.importESModule('resource://gre/modules/PlacesUtils.sys.mjs'); await P.bookmarks.insert({parentGuid: P.bookmarks.unfiledGuid, title: 'Kept page', url: args[0]})", URL + "bookmarked")
+    s.js("Services.prefs.setStringPref('sill.sidebar.last', 'bookmarks'); window.dispatchEvent(new KeyboardEvent('keydown', {ctrlKey: true, key: 'b', code: 'KeyB'}))")
+    s.until("return [...document.querySelectorAll('.sill-list .t')].some(e => e.textContent == 'Kept page')", "the bookmark in the sidebar")
+    s.js("const i = document.querySelector('.sill-search'); i.value = 'nothing-like-this'; i.dispatchEvent(new Event('input'))")
+    s.until("return document.querySelector('.sill-list')?.textContent.includes('Nothing found')", "an empty search")
+    s.js("SillWindow.openPanel('history')")
+    s.until("return [...document.querySelectorAll('.sill-list .t')].some(e => e.textContent == 'visited')", "history in the sidebar")
+    s.js("[...document.querySelectorAll('.sill-list .t')].find(e => e.textContent == 'visited').click()")
+    s.until("return gBrowser.selectedBrowser.currentURI.spec.endsWith('/visited')", "the page to open")
+    s.js("[...document.querySelectorAll('.sill-list .item')].find(e => e.querySelector('.t').textContent == 'visited').querySelector('.acts button').click()")
+    s.until("return ![...document.querySelectorAll('.sill-list .t')].some(e => e.textContent == 'visited')", "the entry to be removed")
+    s.js("window.dispatchEvent(new KeyboardEvent('keydown', {ctrlKey: true, key: 'b', code: 'KeyB'}))")
+    assert s.js("return document.getElementById('sill-panel').hidden")
+    s.js("gBrowser.selectedTab = gBrowser.addTrustedTab('about:bookmarks')")
+    s.until("return [...gBrowser.selectedBrowser.contentDocument.querySelectorAll('.t')].some(e => e.textContent == 'Kept page')", "the bookmarks page")
+    assert s.js("return getComputedStyle(document.getElementById('sill-address')).display") == "grid"
+
+
+@check
+def tracker_protection_switch(s):
+    s.js(OPEN, URL + "shielded")
+    s.js("SillWindow.openShield(document.getElementById('sill-shield'))")
+    s.until("return document.getElementById('sill-card-panel')?.state == 'open'", "the card")
+    s.js("document.getElementById('sill-protect').click()")
+    s.until("return document.getElementById('sill-shield').hasAttribute('off')", "protection to turn off for the site")
+    s.js("SillWindow.openShield(document.getElementById('sill-shield'))")
+    s.until("return document.getElementById('sill-card-panel')?.state == 'open'", "the card")
+    s.js("document.getElementById('sill-protect').click()")
+    s.until("return !document.getElementById('sill-shield').hasAttribute('off')", "protection to come back")
+
+
+@check
+def bookmark_button_and_split(s):
+    s.js(OPEN, URL + "star")
+    s.js("document.getElementById('sill-bookmark').doCommand()")
+    s.until("return document.getElementById('sill-bookmark').hasAttribute('on')", "the bookmark to be saved")
+    s.js("StarUI.panel.hidePopup()"); time.sleep(0.5)
+    s.js("document.getElementById('sill-split').doCommand()")
+    s.until("return !!gBrowser.selectedTab.splitview && document.getElementById('sill-split').hasAttribute('on')", "split screen")
+    s.js("document.getElementById('sill-split').doCommand()")
+    s.until("return !gBrowser.selectedTab.splitview", "split screen to end")
+
+
+@check
+def every_settings_section_opens(s):
+    """And every switch controls a setting the engine really has."""
+    names = re.findall(r'(?:pref|intChoice)\("[^"]*", "[^"]*", "([a-z][^"]+)"', (Path(__file__).parent.parent / "sill/settings.mjs").read_text())
+    assert len(names) > 30, len(names)
+    missing = s.js("return args[0].filter(n => !Services.prefs.getPrefType(n))", names)
+    assert not missing, missing
+    s.js("SillWindow.openSettings()")
+    doc = "const d = gBrowser.selectedBrowser.contentDocument; "
+    s.until(doc + "return d?.querySelectorAll('nav a').length > 10", "settings")
+    for i in range(s.js(doc + "return d.querySelectorAll('nav a').length")):
+        label = s.js(doc + "const a = d.querySelectorAll('nav a')[args[0]]; a.click(); return a.textContent", i)
+        s.until(doc + "return d.querySelector('nav a[aria-current]')?.textContent == args[0] && (d.querySelector('main h2')?.textContent.startsWith(args[0]) || args[0] == 'About')", label, label)
+    s.js("SillWindow.openSettings('tabs')")
+    s.until(doc + "return d.querySelector('main h2')?.textContent == 'Tabs'", "tabs")
+    s.js(doc + "d.querySelector('[aria-label=\"Ctrl+Tab goes through recent tabs first\"]').click()")
+    assert s.js("const v = Services.prefs.getBoolPref('browser.ctrlTab.sortByRecentlyUsed'); Services.prefs.clearUserPref('browser.ctrlTab.sortByRecentlyUsed'); return v") is True
+
+
+@check
+def dragging_a_tab_to_a_workspace(s):
+    s.js("SillWindow.switchTo('default')"); s.js(OPEN, URL + "dragged")
+    s.js("""const tab = gBrowser.selectedTab; const b = document.querySelector('.sill-ws[data-ws=work]'); const e = new Event('drop', {cancelable: true}); Object.defineProperty(e, 'dataTransfer', {value: {mozGetDataAt: () => tab}}); b.dispatchEvent(e)""")
+    assert s.js("return SillWindow.tabsIn('work').some(t => t.linkedBrowser.currentURI.spec.endsWith('/dragged'))")
 
 
 @check

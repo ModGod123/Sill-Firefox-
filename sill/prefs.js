@@ -29,7 +29,7 @@ pref("dom.security.https_first", true);
 pref("browser.ipProtection.enabled", false);
 pref("signon.firefoxRelay.feature", "");
 pref("browser.tabs.splitView.enabled", true);
-pref("sidebar.main.tools", "history,bookmarks,syncedtabs");
+pref("sidebar.main.tools", "");
 pref("browser.toolbars.bookmarks.visibility", "never");
 
 pref("sill.mode", "auto");
@@ -52,3 +52,9 @@ pref("browser.newtabpage.activity-stream.asrouter.providers.onboarding", "{}");
 // Mozilla's first-run terms screen. It speaks for Firefox and says data is sent, which isn't so here.
 pref("browser.preonboarding.enabled", false);
 pref("termsofuse.bypassNotification", true);
+pref("browser.download.autohideButton", false);
+pref("sill.toolbar", 0);
+pref("sill.sidebar.left", false);
+pref("sill.sidebar.width", 320);
+pref("sill.sidebar.last", "bookmarks");
+pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);

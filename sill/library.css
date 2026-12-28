@@ -1,0 +1,8 @@
+@font-face { font-family: "Hanken Grotesk"; src: url("chrome://sill/content/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; }
+:root { background: var(--surface); --s-hover: var(--hover); --s-text2: var(--text2); --s-accent: var(--accent); --s-radius: var(--radius-s); }
+* { box-sizing: border-box; }
+body { max-width: 860px; margin: 0 auto; padding: 32px 28px 48px; color: var(--text); font: var(--fs) / 1.4 var(--font); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; } h1 { margin: 0; font-size: 1.9em; font-weight: 600; }
+header button { height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-s); background: var(--hover); color: inherit; font: inherit; font-weight: 550; } header button:hover { background: var(--press); }
+input { flex: 1; min-width: 180px; height: 32px; padding: 0 10px; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--field); color: inherit; font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

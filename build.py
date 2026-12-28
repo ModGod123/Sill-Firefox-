@@ -114,7 +114,7 @@ def rename(files):
         files[name] = re.sub(r"(?<!\.)\bFirefox\b", "Sill", files[name].decode()).encode()
     for name in [n for n in files if n.endswith(("toolkit/branding/brandings.ftl", "browser/appExtensionFields.ftl", "toolkit/about/aboutAddons.ftl"))]:
         text = files[name].decode()
-        for old, new in {"Firefox View": "Tab overview", "Firefox Labs": "Labs", "Firefox Home": "Sill Home", "Firefox Suggest": "Address bar suggestions", "Firefox Screenshots": "Screenshots", "Firefox Translations": "Translations", "Firefox Alpenglow": "Alpenglow", "a selection Firefox <a": "a selection Mozilla <a", ".title = Firefox only": ".title = Mozilla only"}.items():
+        for old, new in {"Firefox View": "Tab overview", "Firefox Labs": "Labs", "Firefox Home": "Sill Home", "Firefox Suggest": "From Sill", "Firefox Screenshots": "Screenshots", "Firefox Translations": "Translations", "Firefox Alpenglow": "Alpenglow", "a selection Firefox <a": "a selection Mozilla <a", ".title = Firefox only": ".title = Mozilla only"}.items():
             text = text.replace(old, new)
         files[name] = text.encode()
     about = next((n for n in files if n.endswith("browser/aboutDialog.ftl")), None)
@@ -131,6 +131,16 @@ def rename(files):
             swap(files, page, f'data-l10n-id="{l10n}"', f'data-l10n-id="{l10n}" style="display:none"')
 
 
+def replace_icons(files):
+    """Draw the engine's icons in Sill's style. icons/ holds only the shapes; size comes from the original."""
+    for f in (ROOT / "icons").rglob("*.svg"):
+        leaf = f.relative_to(ROOT / "icons").as_posix()
+        for name in [n for n in files if n.endswith("skin/classic/" + leaf)]:
+            old = files[name].decode()
+            size = [(re.search(rf'<svg[^>]*?\s{a}="([\d.]+)', old, re.S) or [0, "16"])[1] for a in ("width", "height")]
+            files[name] = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{size[0]}" height="{size[1]}" viewBox="0 0 24 24" fill="none" stroke="context-fill" stroke-opacity="context-fill-opacity" stroke-width="{2.4 if float(size[0]) <= 12 else 1.9}" stroke-linecap="round" stroke-linejoin="round">{f.read_text().strip()}</svg>""".encode()
+
+
 def add_sill(files):
     for f in sorted((ROOT / "sill").rglob("*")):
         if f.is_file() and f.name != "prefs.js":
@@ -140,6 +150,8 @@ def add_sill(files):
     files["chrome/chrome.manifest"] += b"\ncontent sill sill/ contentaccessible=no\n"
     # Added to the end of the engine's own file: the order separate files load in isn't alphabetical.
     files["defaults/preferences/firefox.js"] += b"\n" + (ROOT / "sill/prefs.js").read_bytes()
+    # New profiles start without Mozilla's own bookmarks.
+    files["chrome/browser/content/browser/default-bookmarks.html"] = b"<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<title>Bookmarks</title><h1>Bookmarks</h1><dl><p></dl>\n"
     page = "chrome/browser/content/browser/browser.xhtml"
     swap(files, page, "</head>", '<link rel="stylesheet" href="chrome://sill/content/sill.css" />\n<script src="chrome://sill/content/window.mjs" type="module"></script>\n</head>')
 
@@ -182,6 +194,7 @@ def main(engine, out):
     brand(files)
     rename(files)
     remove_art(files)
+    replace_icons(files)
     add_sill(files)
     write_omni(omni, files)
 
@@ -198,6 +211,7 @@ def main(engine, out):
     brand(core)
     rename(core)
     remove_art(core)
+    replace_icons(core)
     write_omni(out / "omni.ja", core)
 
     for size in (16, 32, 48, 64, 128):

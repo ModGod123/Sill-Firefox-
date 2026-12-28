@@ -34,13 +34,30 @@ const choose = (value, options, set) => {
   s.value = value;
   return s;
 };
-const toggle = (pref, after) => {
-  const c = el("input", { type: "checkbox", checked: prefs.getBoolPref(pref), onchange: () => {
-    prefs.setBoolPref(pref, c.checked);
+const toggle = (key, after) => {
+  const c = el("input", { type: "checkbox", checked: prefs.getBoolPref(key), onchange: () => {
+    prefs.setBoolPref(key, c.checked);
     after?.();
   } });
   return c;
 };
+/** A switch for a setting of the engine. `flip` shows the opposite of what's stored. */
+const pref = (title, note, name_, { flip = false, on = true, off = false } = {}) => {
+  const get = () => {
+    const type = prefs.getPrefType(name_);
+    return type == prefs.PREF_BOOL ? prefs.getBoolPref(name_) : type == prefs.PREF_INT ? prefs.getIntPref(name_) : type == prefs.PREF_STRING ? prefs.getStringPref(name_) : off;
+  };
+  const c = el("input", { type: "checkbox", checked: (get() === on) != flip, onchange: () => {
+    const v = c.checked != flip ? on : off;
+    typeof v == "boolean" ? prefs.setBoolPref(name_, v) : typeof v == "number" ? prefs.setIntPref(name_, v) : prefs.setStringPref(name_, v);
+  } });
+  return row(title, note, c);
+};
+const intChoice = (title, note, name_, options, fallback = 0) => row(title, note, choose(String(prefs.getIntPref(name_, fallback)), options.map(([v, t]) => [String(v), t]), v => prefs.setIntPref(name_, +v)));
+const open = (title, note, url, label = "Open") => row(title, note, btn(label, () => (typeof url == "function" ? url() : chromeWindow.switchToTabHavingURI(url, true))));
+const engine = pane => () => chromeWindow.SillWindow.enginePreferences(pane);
+const heading = (title, text) => [el("h2", { textContent: title }), ...(text ? [el("p", { textContent: text })] : [])];
+const sub = text => el("h3", { textContent: text });
 const ask = (title, text) => Services.prompt.confirm(chromeWindow, title, text);
 
 function paint() {
@@ -183,20 +200,21 @@ function appearance() {
 
 // ---- Layout ----
 function layout() {
-  const tools = ["history", "bookmarks", "syncedtabs"];
   return [
     el("h2", { textContent: "Layout" }), el("p", { textContent: "Choose where things sit. To move individual buttons, open the toolbar editor." }),
     row("Tabs", "Beside the page works well when you keep many open.", choose(prefs.getBoolPref("sidebar.verticalTabs", false) ? "side" : "top", [["top", "Across the top"], ["side", "Beside the page"]], v => prefs.setBoolPref("sidebar.verticalTabs", v == "side"))),
-    row("Sidebar side", "", choose(prefs.getBoolPref("sidebar.position_start", true) ? "left" : "right", [["left", "Left"], ["right", "Right"]], v => prefs.setBoolPref("sidebar.position_start", v == "left"))),
+    row("Side for tabs", "When tabs are beside the page.", choose(prefs.getBoolPref("sidebar.position_start", true) ? "left" : "right", [["left", "Left"], ["right", "Right"]], v => prefs.setBoolPref("sidebar.position_start", v == "left"))),
+    row("Sidebar", "Bookmarks, history, downloads, notes and websites. Ctrl+B opens it.", choose(prefs.getBoolPref("sill.sidebar.left", false) ? "left" : "right", [["left", "On the left"], ["right", "On the right"]], v => prefs.setBoolPref("sill.sidebar.left", v == "left"))),
     row("Bookmarks bar", "", choose(prefs.getStringPref("browser.toolbars.bookmarks.visibility"), [["always", "Always"], ["newtab", "Only on new tabs"], ["never", "Never"]], v => prefs.setStringPref("browser.toolbars.bookmarks.visibility", v))),
     row("Ledge", "The strip along the bottom with workspaces, panels and notes.", toggle("sill.ledge")),
     row("Rest the page on the background", "Rounds the page and leaves a margin around it.", toggle("sill.inset")),
     el("div", { class: "bar" }, btn("Edit toolbar buttons…", () => chromeWindow.gCustomizeMode.enter()), btn("Reset layout", () => {
       if (ask("Reset the layout?", "Tabs, bars and buttons go back to how Sill came. Bookmarks, tabs and themes stay.")) {
-        for (const p of ["sidebar.verticalTabs", "sidebar.position_start", "browser.toolbars.bookmarks.visibility", "sill.ledge", "sill.inset"]) {
+        for (const p of ["sidebar.verticalTabs", "sidebar.position_start", "browser.toolbars.bookmarks.visibility", "sill.ledge", "sill.inset", "sill.sidebar.left", "sill.sidebar.width"]) {
           prefs.clearUserPref(p);
         }
         ChromeUtils.importESModule("moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs").CustomizableUI.reset();
+        Sill.placeButtons();
         show();
       }
     })),
@@ -289,27 +307,182 @@ function css() {
   ];
 }
 
-// ---- Everything the engine already has settings for ----
-function more() {
-  const open = (title, note, url) => row(title, note, btn("Open", () => chromeWindow.openTrustedLinkIn(url, "tab")));
+// ---- The rest: Sill's own pages for the engine's settings ----
+const { SearchService } = ChromeUtils.importESModule("moz-src:///toolkit/components/search/SearchService.sys.mjs");
+const { ShellService } = ChromeUtils.importESModule("moz-src:///browser/components/shell/ShellService.sys.mjs");
+const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
+const { BookmarkHTMLUtils } = ChromeUtils.importESModule("resource://gre/modules/BookmarkHTMLUtils.sys.mjs");
+
+function general() {
+  const isDefault = ShellService.isDefaultBrowser(false, false);
+  const own = prefs.getStringPref("browser.startup.homepage", "about:home");
+  const home = el("input", { type: "text", value: own == "about:home" ? "" : own, placeholder: "New tab page", onchange: () => {
+    const v = home.value.trim();
+    let url = "";
+    try {
+      url = v && Services.uriFixup.getFixupURIInfo(v, 0).preferredURI.spec;
+    } catch {}
+    if (v && !/^(https?|about|file):/.test(url)) {
+      Services.prompt.alert(chromeWindow, "That isn’t a web address", "Enter an address such as https://example.com, or leave it empty for the new tab page.");
+      home.value = own == "about:home" ? "" : own;
+      return;
+    }
+    url ? prefs.setStringPref("browser.startup.homepage", url) : prefs.clearUserPref("browser.startup.homepage");
+  } });
   return [
-    el("h2", { textContent: "Browser settings" }), el("p", { textContent: "Search, privacy, passwords and downloads have their own pages." }),
-    open("General", "Startup, downloads, languages, performance", "about:preferences#general"), open("Home and new tab", "", "about:preferences#home"), open("Search", "Search engines and suggestions", "about:preferences#search"),
-    open("Privacy and security", "Tracking protection, permissions, cookies, secure connections", "about:preferences#privacy"), open("Passwords", "", "about:logins"), open("Add-ons", "Extensions from addons.mozilla.org work here", "about:addons"), open("Task manager", "See what each tab uses", "about:processes"), open("Licenses", "Open-source software in Sill", "about:license"),
-    el("h3", { textContent: "About" }), el("p", { textContent: `Sill ${Sill.version} on Gecko ${Services.appinfo.platformVersion}. Sill is built on Mozilla’s open-source engine. It is not made or endorsed by Mozilla.` }),
+    ...heading("General"),
+    sub("Startup"), intChoice("When Sill opens", "", "browser.startup.page", [[3, "Bring back my tabs"], [1, "Open my home page"], [0, "Show a blank page"]]), row("Home page", "Leave it empty for the new tab page.", home),
+    sub("Default browser"), open(isDefault ? "Sill is your default browser" : "Sill isn’t your default browser", "Windows asks you to confirm this in its own settings.", () => ShellService.setDefaultBrowser(false), "Open Windows settings"),
+    sub("Closing"), pref("Ask before closing a window with several tabs", "", "browser.tabs.warnOnClose"),
+    sub("Languages"), open("Page languages, spelling and translation", "", engine("paneLanguages")),
+  ];
+}
+function tabs() {
+  return [
+    ...heading("Tabs"),
+    pref("Open new windows as tabs", "", "browser.link.open_newwindow", { on: 3, off: 2 }), pref("Switch to links opened in the background", "Applies to middle-click and Ctrl+click.", "browser.tabs.loadInBackground", { flip: true }),
+    pref("Place links next to the current tab", "", "browser.tabs.insertAfterCurrent"), pref("Show a preview when I point at a tab", "", "browser.tabs.hoverPreview.enabled"), pref("Ctrl+Tab goes through recent tabs first", "", "browser.ctrlTab.sortByRecentlyUsed"),
+    pref("Drag a tab onto another to group them", "", "browser.tabs.dragDrop.createGroup.enabled"), row("Closed tabs to remember", "", choose(String(prefs.getIntPref("browser.sessionstore.max_tabs_undo", 25)), ["10", "25", "50", "100", "200"].map(n => [n, n]), v => prefs.setIntPref("browser.sessionstore.max_tabs_undo", +v))),
+  ];
+}
+async function searchPane() {
+  const engines = await SearchService.getVisibleEngines();
+  const now = await SearchService.getDefault();
+  return [
+    ...heading("Search"),
+    row("Search with", "", choose(now.id, engines.map(e => [e.id, e.name]), v => SearchService.setDefault(engines.find(e => e.id == v), SearchService.CHANGE_REASON.USER))),
+    pref("Suggest searches as I type", "Sends what you type to your search engine.", "browser.search.suggest.enabled"), pref("Also in private windows", "", "browser.search.suggest.enabled.private"),
+    sub("In the address bar"), pref("Suggest from history", "", "browser.urlbar.suggest.history"), pref("Suggest bookmarks", "", "browser.urlbar.suggest.bookmark"), pref("Suggest open tabs", "", "browser.urlbar.suggest.openpage"),
+    sub("Shortcuts"), el("p", { textContent: "Type a shortcut, a space, then your search. “yt cats” could search YouTube." }),
+    ...engines.map(e => {
+      const i = el("input", { type: "text", class: "short", value: e.alias ?? "", onchange: () => {
+        const v = i.value.trim();
+        const clash = engines.find(x => x != e && v && x.alias == v);
+        if (/\s/.test(v) || clash) {
+          Services.prompt.alert(chromeWindow, "Choose another shortcut", clash ? `${clash.name} already uses “${v}”.` : "A shortcut is one word, such as “yt”.");
+          i.value = e.alias ?? "";
+          return;
+        }
+        e.alias = v;
+      } });
+      return row(e.name, "", i);
+    }),
+    open("Add or remove search engines", "", engine("paneSearch")),
+  ];
+}
+function bookmarksPane() {
+  const file = async (mode, title) => {
+    const fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+    fp.init(window.browsingContext, title, mode);
+    fp.appendFilters(Ci.nsIFilePicker.filterHTML);
+    fp.defaultString = "bookmarks.html";
+    return (await new Promise(r => fp.open(r))) == Ci.nsIFilePicker.returnCancel ? null : fp.file.path;
+  };
+  return [
+    ...heading("Bookmarks"),
+    open("Manage bookmarks", "", "about:bookmarks"),
+    open("Import from a file", "Reads the HTML file that Chrome, Edge, Firefox and the other Sill export.", async () => {
+      const path = await file(Ci.nsIFilePicker.modeOpen, "Import bookmarks");
+      if (path) {
+        const n = await BookmarkHTMLUtils.importFromFile(path);
+        Services.prompt.alert(chromeWindow, "Bookmarks imported", `${n} added.`);
+      }
+    }, "Choose file"),
+    open("Import from another browser", "Bookmarks, history and passwords from Chrome, Edge and others.", () => chromeWindow.MigrationUtils.showMigrationWizard(chromeWindow, {}), "Choose browser"),
+    open("Export to a file", "", async () => {
+      const path = await file(Ci.nsIFilePicker.modeSave, "Export bookmarks");
+      if (path) {
+        await BookmarkHTMLUtils.exportToFile(path);
+      }
+    }, "Export"),
+  ];
+}
+function privacy() {
+  return [
+    ...heading("Privacy"),
+    sub("Tracker protection"), row("Level", "Strict blocks more, and can break some sites.", choose(prefs.getStringPref("browser.contentblocking.category", "standard"), [["standard", "Standard"], ["strict", "Strict"], ...(prefs.getStringPref("browser.contentblocking.category", "") == "custom" ? [["custom", "Custom"]] : [])], v => prefs.setStringPref("browser.contentblocking.category", v))),
+    open("Custom protection and exceptions", "", engine("panePrivacy")), pref("Ask sites not to sell or share my data", "Sends the Global Privacy Control signal.", "privacy.globalprivacycontrol.enabled"),
+    sub("History and data"), pref("Remember pages I visit", "", "places.history.enabled"), pref("Clear browsing data when Sill closes", "You’re signed out of sites each time.", "privacy.sanitize.sanitizeOnShutdown"), open("Clear browsing data", "", () => chromeWindow.Sanitizer.showUI(chromeWindow), "Choose what to clear"),
+    sub("Passwords and forms"), pref("Offer to save passwords", "", "signon.rememberSignons"), open("Saved passwords", "", "about:logins"), pref("Remember what I type in forms", "", "browser.formfill.enable"),
+  ];
+}
+function security() {
+  return [
+    ...heading("Security"),
+    pref("Always use secure connections", "Warns before opening a site that has no encryption.", "dom.security.https_only_mode"), pref("Warn about dangerous sites", "", "browser.safebrowsing.malware.enabled"), pref("Warn about deceptive sites", "", "browser.safebrowsing.phishing.enabled"), pref("Block dangerous downloads", "", "browser.safebrowsing.downloads.enabled"),
+    sub("Sites"), intChoice("Media that plays by itself", "", "media.autoplay.default", [[0, "Allow"], [1, "Block sound"], [5, "Block sound and video"]], 1),
+    row("Notifications", "", choose(String(prefs.getIntPref("permissions.default.desktop-notification", 0)), [["0", "Ask"], ["2", "Block"]], v => prefs.setIntPref("permissions.default.desktop-notification", +v))),
+    ...[["Location", "geo"], ["Camera", "camera"], ["Microphone", "microphone"]].map(([t, k]) => intChoice(t, "", "permissions.default." + k, [[0, "Ask"], [2, "Block"]])),
+    open("Permissions for each site", "", engine("panePermissionsData")), open("Secure DNS and certificates", "", engine("panePrivacy")),
+  ];
+}
+async function downloadsPane() {
+  const folder = await Downloads.getPreferredDownloadsDirectory();
+  const path = el("small", { textContent: folder });
+  const r = row("Save files to", "", btn("Change", () => {
+    const fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+    fp.init(window.browsingContext, "Save files to", Ci.nsIFilePicker.modeGetFolder);
+    fp.open(result => {
+      if (result != Ci.nsIFilePicker.returnCancel) {
+        prefs.setStringPref("browser.download.dir", fp.file.path);
+        prefs.setIntPref("browser.download.folderList", 2);
+        path.textContent = fp.file.path;
+      }
+    });
+  }));
+  r.querySelector("label").append(path);
+  return [...heading("Downloads"), r, pref("Ask where to save each file", "", "browser.download.useDownloadDir", { flip: true }), pref("Show downloads when one starts", "", "browser.download.alwaysOpenPanel"), pref("Delete files downloaded in private windows", "When the last private window closes.", "browser.download.deletePrivate"), open("What to do with each file type", "", engine("paneDownloads"))];
+}
+function accessibility() {
+  return [
+    ...heading("Accessibility"),
+    row("Reduce motion", "Turns off animations in Sill.", choose(prefs.getPrefType("ui.prefersReducedMotion") ? String(prefs.getIntPref("ui.prefersReducedMotion")) : "auto", [["auto", "Same as Windows"], ["1", "On"], ["0", "Off"]], v => (v == "auto" ? prefs.clearUserPref("ui.prefersReducedMotion") : prefs.setIntPref("ui.prefersReducedMotion", +v)))),
+    intChoice("Smallest text size on pages", "", "font.minimum-size.x-western", [[0, "Off"], [10, "10 px"], [12, "12 px"], [14, "14 px"], [16, "16 px"], [18, "18 px"]]),
+    pref("Always underline links", "", "layout.css.always_underline_links"), pref("Move through pages with the text cursor", "", "accessibility.browsewithcaret"), pref("Find text when I start typing", "", "accessibility.typeaheadfind"),
+    open("Page zoom, fonts and colors", "", engine("paneAccessibility")),
+  ];
+}
+function performance() {
+  return [
+    ...heading("Performance"),
+    pref("Unload tabs when memory runs low", "They reload when you go back to them.", "browser.tabs.unloadOnLowMemory"), pref("Use the graphics card", "Turn it off if pages flicker. Takes effect after a restart.", "layers.acceleration.disabled", { flip: true }), pref("Scroll smoothly", "", "general.smoothScroll"),
+    open("Task manager", "See what each tab uses.", "about:processes"), open("Unload tabs now", "", "about:unloads"),
+  ];
+}
+function advanced() {
+  return [
+    ...heading("Advanced"),
+    open("Sync", "Share bookmarks and passwords between devices with a Mozilla account.", engine("paneSync")), open("Every engine setting", "Everything Gecko offers, including what isn’t shown here.", engine()), open("Configuration editor", "For experts. Changes can break Sill.", "about:config"), open("Troubleshooting information", "", "about:support"),
+  ];
+}
+function about() {
+  return [
+    ...heading(`Sill ${Sill.version}`, `Gecko ${Services.appinfo.platformVersion}. Made by MJA GRAPHICS on Mozilla’s open-source engine. Mozilla doesn’t make or endorse it.`),
+    open("New versions", "Sill doesn’t update itself. Check here for security fixes about once a month.", () => chromeWindow.openTrustedLinkIn("https://github.com/ModGod123/Sill-Firefox-/releases/latest", "tab")), open("Licenses", "Open-source software in Sill.", "about:license"),
   ];
 }
 
-const SECTIONS = { appearance: ["Appearance", appearance], layout: ["Layout", layout], workspaces: ["Workspaces", workspaces], css: ["Custom CSS", css], more: ["Browser settings", more] };
-function show() {
-  const [key, arg] = (location.hash.slice(1) || "appearance").split("/");
-  const at = SECTIONS[key] ? key : "appearance";
+const SECTIONS = {
+  general: ["General", general], appearance: ["Appearance", appearance], layout: ["Layout", layout], css: ["Custom CSS", css], tabs: ["Tabs", tabs], workspaces: ["Workspaces", workspaces], search: ["Search", searchPane], bookmarks: ["Bookmarks", bookmarksPane], privacy: ["Privacy", privacy], security: ["Security", security], downloads: ["Downloads", downloadsPane],
+  extensions: ["Extensions", () => [...heading("Extensions"), open("Your extensions", "", "about:addons"), open("Get more", "Extensions made for Firefox work in Sill.", () => chromeWindow.openTrustedLinkIn("https://addons.mozilla.org/", "tab"))]],
+  shortcuts: ["Keyboard shortcuts", () => [...heading("Keyboard shortcuts", "Ctrl+B opens the sidebar. Ctrl+Alt with a number switches workspace."), open("Change shortcuts", "", "about:keyboard")]],
+  performance: ["Performance", performance], accessibility: ["Accessibility", accessibility], advanced: ["Advanced", advanced], about: ["About", about],
+};
+let turn = 0;
+async function show() {
+  const [key, arg] = (location.hash.slice(1) || "general").split("/");
+  const at = SECTIONS[key] ? key : "general";
   if (at != "appearance" && draft) {
     setDraft(null);
   }
-  document.querySelector("nav").replaceChildren(el("h1", {}, el("img", { src: "chrome://sill/content/icon.png", alt: "", width: 28, height: 28 }), "Sill"), ...Object.entries(SECTIONS).map(([k, [t]]) => el("a", { href: "#" + k, textContent: t, attrs: k == at ? { "aria-current": "page" } : {} })));
+  document.querySelector("nav").replaceChildren(el("h1", { textContent: "Settings" }), ...Object.entries(SECTIONS).map(([k, [t]]) => el("a", { href: "#" + k, textContent: t, attrs: k == at ? { "aria-current": "page" } : {} })));
   const y = scrollY;
-  main.replaceChildren(...SECTIONS[at][1](arg));
+  const mine = ++turn;
+  const parts = await SECTIONS[at][1](arg);
+  if (mine != turn) {
+    return;
+  }
+  main.replaceChildren(...parts);
   scrollTo(0, y);
 }
 Sill.listen(window, paint);

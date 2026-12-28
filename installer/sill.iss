@@ -37,7 +37,7 @@ VersionInfoVersion={#Version}
 WelcomeLabel1=Welcome to Sill
 WelcomeLabel2=This installs Sill {#Version}, the version built on the Gecko engine.%n%nIf it’s already installed, this updates it. Your tabs, bookmarks and settings are kept.
 FinishedHeadingLabel=Sill is ready
-FinishedLabel=You can open Sill Gecko from the Start Menu at any time.%n%nTo make it yours, click the brush at the bottom right.
+FinishedLabel=You can open Sill Gecko from the Start Menu at any time.%n%nTo make it yours, open the menu and choose Settings, or right-click any bar.
 FinishedLabelNoIcons=You can open Sill Gecko from the Start Menu at any time.
 
 [Tasks]

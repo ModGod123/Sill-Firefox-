@@ -17,7 +17,9 @@ The builds aren't code-signed, so Windows shows "Windows protected your PC". Cho
 
 - Seven themes, an editor for every color and measurement, background pictures, and import and export. Theme files work in both versions of Sill.
 - Workspaces that each keep their own tabs, on the ledge at the bottom. Switch with Ctrl+Alt+1 to 9, or Ctrl+Alt+Up and Down. Drag a tab onto one to move it.
-- Website panels and notes beside the page.
+- A sidebar (Ctrl+B) with bookmarks, history, downloads, notes and any websites you add.
+- Toolbar buttons for bookmarks, tracker protection, reader view and split screen, and one compact menu.
+- One settings page for the browser and its look. Settings, Advanced opens everything else the engine offers.
 - Tabs on top or at the side, a movable sidebar, and custom CSS for the interface. Ctrl+Alt+Shift+C turns the CSS off if it goes wrong.
 - Its own new tab page, without ads or sponsored stories.
 
@@ -40,7 +42,8 @@ Firefox releases about once a month, with fixes in between. `build.py` stops wit
 | --- | --- |
 | `sill/window.mjs`, `sill.css` | Ledge, workspaces, panels, look |
 | `sill/Sill.sys.mjs`, `theme.sys.mjs` | Saved data and themes |
-| `sill/settings.*`, `newtab.*` | Settings and new tab pages |
+| `sill/settings.*`, `newtab.*`, `library.*` | Settings, new tab, bookmarks, history and downloads pages |
+| `icons/` | Icons drawn over the engine's own, from [Lucide](https://lucide.dev) (ISC license) |
 | `sill/prefs.js` | Changed defaults |
 | `scripts/windows.ps1`, `installer/` | Windows build |
 | `tests/test_sill.py` | End-to-end checks: `python tests/test_sill.py out/Sill/engine` |

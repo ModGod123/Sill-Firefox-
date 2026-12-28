@@ -1,5 +1,6 @@
 // Shared by every window: saved data, themes, and the about:sill page.
 import { JSONFile } from "resource://gre/modules/JSONFile.sys.mjs";
+import { CustomizableUI } from "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs";
 import { THEMES, cleanTheme, looksDark, rgba } from "chrome://sill/content/theme.sys.mjs";
 
 const WORKSPACE = { id: "default", name: "Personal", icon: "house", color: "" };
@@ -101,7 +102,10 @@ export const Sill = {
 /** Give built-in pages such as Settings and Add-ons the theme's colors. Websites are never touched. */
 function applyContentSheet() {
   const t = Sill.theme();
+  const soft = rgba(t.text, 0.08);
+  const press = rgba(t.text, 0.14);
   const css = `@-moz-document regexp("about:(?!blank|srcdoc|reader).*"), url-prefix("chrome://browser/content/") {
+    @font-face { font-family: "Hanken Grotesk"; src: url("chrome://sill/content/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; }
     :root:not([windowtype]) {
       color-scheme: ${looksDark(t) ? "dark" : "light"} !important;
       --background-color-canvas: ${t.surface} !important; --background-color-box: ${t.surface} !important;
@@ -109,8 +113,18 @@ function applyContentSheet() {
       --text-color: ${t.text} !important; --in-content-page-color: ${t.text} !important; --newtab-text-primary-color: ${t.text} !important;
       --color-accent-primary: ${t.accent} !important; --newtab-primary-action-background: ${t.accent} !important; --link-color: ${t.accent} !important;
       --border-color: ${rgba(t.border, 0.7)} !important;
+      font-family: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif !important; --font-weight-heading: 600 !important;
+      --button-border-color: transparent !important; --button-border-color-hover: transparent !important; --button-border-color-active: transparent !important; --button-border-radius: ${Math.round(t.radius * 0.68)}px !important;
+      --button-background-color: ${soft} !important; --button-background-color-hover: ${press} !important; --button-background-color-active: ${press} !important; --button-font-weight: 550 !important;
+      --button-text-color: ${t.text} !important; --button-text-color-hover: ${t.text} !important; --button-text-color-active: ${t.text} !important;
+      --input-border-radius: ${Math.round(t.radius * 0.68)}px !important; --input-text-border-radius: ${Math.round(t.radius * 0.68)}px !important; --box-border-radius: ${t.radius}px !important; --border-radius-large: ${t.radius}px !important; --border-radius-medium: ${t.radius}px !important; --border-radius-small: ${Math.round(t.radius * 0.68)}px !important;
       --button-background-color-ghost-hover: ${rgba(t.text, 0.1)} !important; --button-background-color-ghost-active: ${rgba(t.text, 0.18)} !important;
     }
+    moz-page-nav, moz-page-nav-button { --page-nav-button-border-radius: ${Math.round(t.radius * 0.68)}px !important; --page-nav-button-background-color-selected: ${rgba(t.accent, looksDark(t) ? 0.24 : 0.15)} !important; --page-nav-button-text-color-selected: ${t.text} !important; --page-nav-border-color: transparent !important; --page-nav-button-background-color: transparent !important; --page-nav-button-background-color-hover: ${soft} !important; }
+  }
+  /* A user sheet is the only kind that reaches inside the engine's own components. */
+  @-moz-document url("chrome://browser/content/browser.xhtml") {
+    sidebar-main .buttons-wrapper, sidebar-main splitter, .buttons-wrapper, #sidebar-tools-and-extensions-splitter { display: none !important; }
   }`;
   const uri = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(css));
   if (contentSheet?.spec == uri.spec) {
@@ -134,8 +148,8 @@ function applyMode() {
   }
 }
 
-/** Sill's settings, and its own page for new tabs, the home page and new private windows. */
-const PAGES = { sill: "settings", newtab: "newtab", home: "newtab", privatebrowsing: "newtab" };
+/** Sill's settings, its library pages, and its own page for new tabs, the home page and new private windows. */
+const PAGES = { sill: "settings", newtab: "newtab", home: "newtab", privatebrowsing: "newtab", bookmarks: "library", history: "library", downloads: "library" };
 class AboutPage {
   QueryInterface = ChromeUtils.generateQI(["nsIAboutModule"]);
   constructor(file) {
@@ -158,6 +172,45 @@ for (const [name, file] of Object.entries(PAGES)) {
   const factory = { createInstance: iid => new AboutPage(file).QueryInterface(iid), QueryInterface: ChromeUtils.generateQI(["nsIFactory"]) };
   Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(Components.ID(Services.uuid.generateUUID().toString()), `about:${name}`, `@mozilla.org/network/protocol/about;1?what=${name}`, factory);
 }
+
+// ---- Toolbar buttons ----
+const BUTTONS = {
+  "sill-sidebar": ["Sidebar", "toggleSidebar"],
+  "sill-bookmark": ["Bookmark this page", "bookmark"],
+  "sill-shield": ["Tracker protection", "openShield"],
+  "sill-reader": ["Reader view", "toggleReader"],
+  "sill-split": ["Split screen", "toggleSplit"],
+  "sill-menu": ["Main menu", "openMenu"],
+};
+for (const [id, [label, method]] of Object.entries(BUTTONS)) {
+  CustomizableUI.createWidget({
+    id,
+    label,
+    tooltiptext: label,
+    localized: false,
+    removable: id != "sill-menu",
+    defaultArea: id == "sill-menu" ? CustomizableUI.AREA_NAVBAR : null,
+    onCommand: e => e.target.ownerDocument.defaultView.SillWindow?.[method](e.target.ownerDocument.getElementById(id)),
+  });
+}
+/** Sill's own arrangement. Done once, so later changes by the person stay. */
+Sill.placeButtons = () => {
+  for (const id of ["sidebar-button", "fxa-toolbar-menu-button", "alltabs-button"]) {
+    if (CustomizableUI.getPlacementOfWidget(id) && CustomizableUI.isWidgetRemovable(id)) {
+      CustomizableUI.removeWidgetFromArea(id);
+    }
+  }
+  const order = ["sill-sidebar", "back-button", "forward-button", "stop-reload-button", "customizableui-special-spring1", "urlbar-container", "customizableui-special-spring2", "sill-bookmark", "sill-shield", "sill-reader", "sill-split", "unified-extensions-button", "downloads-button"];
+  order.forEach((id, i) => {
+    if (CustomizableUI.getPlacementOfWidget(id)?.area == CustomizableUI.AREA_NAVBAR) {
+      CustomizableUI.moveWidgetWithinArea(id, i);
+    } else if (!id.includes("special")) {
+      CustomizableUI.addWidgetToArea(id, CustomizableUI.AREA_NAVBAR, i);
+    }
+  });
+  CustomizableUI.addWidgetToArea("sill-menu", CustomizableUI.AREA_NAVBAR);
+  prefs.setIntPref("sill.toolbar", 1);
+};
 
 const observer = {
   observe(_subject, topic, pref) {
