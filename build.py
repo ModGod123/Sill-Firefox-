@@ -75,14 +75,17 @@ def brand(files):
 
 
 # Mozilla's drawings and logos. Its other services (VPN, Relay, Monitor) keep their own marks where they're named.
-ART = re.compile(r"(^|[-_])(kit|fox|foxy|firefox|mozilla)([-_.@]|$)|^(splash-logo|pbm-logo|focus-logo|history-empty|foxy)\.", re.I)
+ART = re.compile(r"(^|[-_])(kit|fox|foxy|firefox|mozilla)([-_.@]|$)|^(splash-logo|pbm-logo|focus-logo|history-empty|foxy)\."
+    # Found by looking: these show the fox or the Firefox logo without saying so in their names.
+    r"|^(line|no-connection|security-error|download-qr-code.*|widget-non-worldcup|widgets-cta|person-typing|agent-watch-empty|set-default-onboarding|smart-window-promo-default|synced-tabs-empty|vpn-settings-get-started|extensions-panel-empty.*|trustpanel-graphic-.*)\."
+    r"|^tab-groups\.svg$", re.I)
 WINDOW = b'<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 16 16" fill="none" stroke="context-fill" stroke-opacity="context-fill-opacity" stroke-width="1.25"><path d="M2.6 2.6h10.8v9H2.600zM8 2.600v9M2.600 7h10.800M1.500 13.500h13"/></svg>'
 
 
 def remove_art(files):
     for name in files:
         leaf = name.rsplit("/", 1)[-1]
-        if not ART.search(leaf) or "/webcompat/" in name or "/branding/" in name:
+        if not ART.search(leaf) or any(x in name for x in ("/webcompat/", "/branding/", "/devtools/", "/dirListing/", "/tabbrowser/")):
             continue
         kind = leaf.rsplit(".", 1)[-1].lower()
         if kind == "svg":

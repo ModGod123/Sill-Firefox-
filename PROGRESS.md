@@ -3,7 +3,7 @@
 Working means it was run and checked, on Windows by the build workflow unless noted.
 
 ## Working
-Installer, upgrade in place, uninstaller, portable copy, own profile folder, links from other apps, taskbar identity, themes and theme editor, workspaces and restoring them after a restart, panels, notes, custom CSS, side tabs, split view, tab groups, extensions (a test add-on), downloads, private windows, new tab page. Mozilla's updater, crash reporter, studies and telemetry are off.
+Installer, upgrade in place, uninstaller, portable copy, own profile folder, links from other apps, taskbar identity, themes and theme editor, workspaces and restoring them after a restart, panels, notes, custom CSS, side tabs, split view, tab groups, extensions (a test add-on), downloads, private windows, new tab page, readable text on every built-in page in light and dark themes. Mozilla's updater, crash reporter, studies and telemetry are off.
 
 ## Not tested
 - Signing in to Google. It needs a real account.

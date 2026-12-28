@@ -1,6 +1,6 @@
 // Shared by every window: saved data, themes, and the about:sill page.
 import { JSONFile } from "resource://gre/modules/JSONFile.sys.mjs";
-import { THEMES, cleanTheme, rgba } from "chrome://sill/content/theme.sys.mjs";
+import { THEMES, cleanTheme, looksDark, rgba } from "chrome://sill/content/theme.sys.mjs";
 
 const WORKSPACE = { id: "default", name: "Personal", icon: "house", color: "" };
 const store = new JSONFile({
@@ -16,6 +16,9 @@ const store = new JSONFile({
   }),
 });
 store.ensureDataReady();
+
+// Error pages count too: their own address is about:neterror. Reader view has its own color choices.
+const BUILT_IN = /^(about:(?!blank|srcdoc|reader)|chrome:)/;
 
 const listeners = new Set();
 const { prefs } = Services;
@@ -68,7 +71,8 @@ export const Sill = {
   },
   useTheme(theme) {
     prefs.setStringPref(`sill.theme.${theme.base}`, theme.id);
-    if (prefs.getStringPref("sill.mode", "auto") != "auto") {
+    // Picking a dark theme while Windows is light (or the reverse) has to show it, so it also leaves automatic mode.
+    if ((theme.base == "dark") != this.isDark) {
       prefs.setStringPref("sill.mode", theme.base);
     }
     this.changed();
@@ -84,14 +88,22 @@ export const Sill = {
   deleteTheme(id) {
     this.save({ themes: store.data.themes.filter(t => t.id != id) });
   },
+  /** The engine decides light or dark for built-in pages by itself; this ties it to the theme painted on them. */
+  matchScheme(browser) {
+    const scheme = BUILT_IN.test(browser.documentURI?.spec) ? (looksDark(this.theme()) ? "dark" : "light") : "none";
+    if (browser.browsingContext && browser.browsingContext.prefersColorSchemeOverride != scheme) {
+      browser.browsingContext.prefersColorSchemeOverride = scheme;
+    }
+  },
   uuid: () => Services.uuid.generateUUID().toString().slice(1, -1),
 };
 
 /** Give built-in pages such as Settings and Add-ons the theme's colors. Websites are never touched. */
 function applyContentSheet() {
   const t = Sill.theme();
-  const css = `@-moz-document url-prefix("about:"), url-prefix("chrome://browser/content/") {
+  const css = `@-moz-document regexp("about:(?!blank|srcdoc|reader).*"), url-prefix("chrome://browser/content/") {
     :root:not([windowtype]) {
+      color-scheme: ${looksDark(t) ? "dark" : "light"} !important;
       --background-color-canvas: ${t.surface} !important; --background-color-box: ${t.surface} !important;
       --in-content-page-background: ${t.surface} !important; --newtab-background-color: ${t.surface} !important; --newtab-background-color-secondary: ${t.desk} !important;
       --text-color: ${t.text} !important; --in-content-page-color: ${t.text} !important; --newtab-text-primary-color: ${t.text} !important;

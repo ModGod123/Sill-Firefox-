@@ -148,6 +148,16 @@ tabContainer.addEventListener("TabSelect", e => {
   }
 });
 
+const matchAll = () => gBrowser.browsers.forEach(b => Sill.matchScheme(b));
+gBrowser.addTabsProgressListener({
+  onLocationChange(browser, progress) {
+    if (progress.isTopLevel) {
+      Sill.matchScheme(browser);
+    }
+  },
+});
+matchAll();
+
 // ---- Menus ----
 function menu(at, items) {
   const popup = document.createXULElement("menupopup");
@@ -370,6 +380,7 @@ Sill.listen(window, () => {
     active = all()[0].id;
     arrange();
   }
+  matchAll();
   render();
 });
 render();

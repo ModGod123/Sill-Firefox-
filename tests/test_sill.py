@@ -2,7 +2,7 @@
 
 Runs the real browser. Each check prints its own line; any failure makes the exit code 1.
 """
-import http.server, json, shutil, sys, tempfile, threading, time, traceback, zipfile
+import http.server, json, re, shutil, sys, tempfile, threading, time, traceback, zipfile
 from pathlib import Path
 from drive import RESULTS, Sill
 
@@ -63,7 +63,6 @@ def identity(s):
 @check
 def defaults_apply(s):
     """Every default in prefs.js won over the engine's own."""
-    import re
     want = {k: json.loads(v) for k, v in re.findall(r'^pref\("([^"]+)", (.+)\);$', (Path(__file__).parent.parent / "sill/prefs.js").read_text(), re.M)}
     got = s.js("const d = Services.prefs.getDefaultBranch(''); return Object.fromEntries(args[0].map(k => [k, d.getPrefType(k) == d.PREF_BOOL ? d.getBoolPref(k) : d.getPrefType(k) == d.PREF_INT ? d.getIntPref(k) : d.getStringPref(k, null)]))", list(want))
     wrong = {k: got[k] for k in want if got[k] != want[k]}
@@ -275,6 +274,61 @@ def new_tab_page(s):
     assert s.js("return gBrowser.selectedTab.label") != "bad"
     s.js(send, URL + "typed")
     s.until("return gBrowser.selectedBrowser.currentURI.spec == args[0]", "the typed address", URL + "typed")
+
+
+PAGES = ["preferences#" + p for p in ("general", "home", "search", "privacy", "sync", "appearance", "downloads", "tabsBrowsing", "accessibility", "languages", "ai", "passwordsAutofill", "permissionsData", "about")] + ["addons", "config", "logins", "processes", "support", "license", "downloads", "sill", "sill#layout", "sill#workspaces", "sill#css", "sill#more", "newtab", "about", "firefoxview", "protections", "profiles", "networking", "performance", "memory", "certificate", "unloads", "policies", "webrtc", "serviceworkers", "translations", "keyboard", "http://127.0.0.1:9/"]
+# Text whose color is too close to what's behind it, looking inside components as well.
+HARD_TO_READ = """
+const rgb = c => { const m = c.match(/[\\d.]+/g)?.map(Number) ?? [0,0,0,0]; const k = c.startsWith('color(') ? 255 : 1; return [m[0]*k, m[1]*k, m[2]*k, m[3] ?? 1]; };
+const lum = ([r,g,b]) => { const f = v => (v/=255) <= .03928 ? v/12.92 : ((v+.055)/1.055)**2.4; return .2126*f(r)+.7152*f(g)+.0722*f(b); };
+const over = (a,b) => [0,1,2].map(i => a[i]*a[3]+b[i]*(1-a[3])).concat(1);
+const up = e => e.assignedSlot ?? e.parentElement ?? e.getRootNode().host;
+const seen = new Set(); let checked = 0;
+const walk = root => { for (const e of root.querySelectorAll('*')) { if (e.shadowRoot) walk(e.shadowRoot);
+  if (![...e.childNodes].some(n => n.nodeType == 3 && n.data.trim()) || ['STYLE','SCRIPT','OPTION','TITLE'].includes(e.localName.toUpperCase())) continue;
+  const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || !e.checkVisibility({opacityProperty: true, visibilityProperty: true})) continue;
+  let off = false; for (let p = e; p; p = up(p)) if (p.disabled || p.hasAttribute('disabled') || (p.localName == 'label' && p.querySelector('input:disabled'))) off = true; if (off) continue;
+  const stack = []; let image = false, faded = false; for (let p = e; p; p = up(p)) { const c = getComputedStyle(p); if (+c.opacity < 1) faded = true; if (c.backgroundImage != 'none') image = true; const b = rgb(c.backgroundColor); if (b[3]) stack.push(b); if (b[3] == 1) break; }
+  if (image || faded) continue; checked++;
+  let bg = getComputedStyle(document.documentElement).colorScheme.trim() == 'dark' ? [28,27,34,1] : [255,255,255,1]; for (const b of stack.reverse()) bg = over(b, bg);
+  const [x, y] = [lum(over(rgb(getComputedStyle(e).color), bg)), lum(bg)].sort((a, b) => b - a); const ratio = (x+.05)/(y+.05);
+  if (ratio < 2.6) seen.add(ratio.toFixed(1) + ' ' + e.localName + ': ' + e.textContent.trim().slice(0, 40)); } };
+walk(document); return [document.documentURI, checked, [...seen]];
+"""
+
+
+@check
+def every_built_in_page_is_readable(s):
+    """With the engine pushed the opposite way from the theme, which is when text used to vanish."""
+    bad = {}
+    for theme, override in (("daybreak", 0), ("claret", 1)):
+        s.js("const {Sill} = ChromeUtils.importESModule('chrome://sill/content/Sill.sys.mjs'); Sill.useTheme(Sill.themes.find(t => t.id == args[0])); Services.prefs.setIntPref('layout.css.prefers-color-scheme.content-override', args[1]); Services.prefs.setBoolPref('browser.aboutConfig.showWarning', false)", theme, override)
+        assert s.js("const {Sill} = ChromeUtils.importESModule('chrome://sill/content/Sill.sys.mjs'); return Sill.theme().id") == theme
+        for page in PAGES:
+            s.js("const old = gBrowser.selectedTab; gBrowser.selectedTab = gBrowser.addTrustedTab(args[0]); gBrowser.removeTab(old)", page if ":" in page else "about:" + page)
+            time.sleep(1.2)
+            s.m.set_context("content")
+            try:
+                s.m.switch_to_window(s.m.window_handles[-1])
+                href, checked, found = s.m.execute_script(HARD_TO_READ, sandbox="system")
+            finally:
+                s.m.set_context("chrome")
+            assert href.startswith("about:"), href
+            assert checked or page in ("downloads", "newtab"), page + " had no text to check"
+            if found:
+                bad[theme + " " + page] = found[:6]
+                s.shot("unreadable-" + theme + "-" + re.sub(r"\W+", "-", page))
+    s.js("Services.prefs.clearUserPref('layout.css.prefers-color-scheme.content-override'); const {Sill} = ChromeUtils.importESModule('chrome://sill/content/Sill.sys.mjs'); Services.prefs.setStringPref('sill.mode', 'light')")
+    assert not bad, json.dumps(bad, indent=1)
+
+
+@check
+def picking_a_theme_always_shows_it(s):
+    s.js("Services.prefs.setStringPref('sill.mode', 'auto')")
+    for t in ("nightfall", "daybreak"):
+        got = s.js("const {Sill} = ChromeUtils.importESModule('chrome://sill/content/Sill.sys.mjs'); Sill.useTheme(Sill.themes.find(t => t.id == args[0])); return Sill.theme().id", t)
+        assert got == t, got
+    s.js("Services.prefs.setStringPref('sill.mode', 'light')")
 
 
 @check

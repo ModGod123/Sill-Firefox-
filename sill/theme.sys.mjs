@@ -1,4 +1,4 @@
-// Kept the same as src/shared/theme.ts in the Electron version, so themes move between the two.
+// From src/shared/theme.ts in the Electron version. Theme files have to keep working in both.
 const base = {
   transparency: 0, blur: 24, radius: 12, spacing: 8, font: 'Hanken Grotesk', fontSize: 13, iconSize: 17,
   speed: 1, density: 'regular', borderWidth: 1, shadow: 40, image: '', imageDim: 30, builtin: true
@@ -36,9 +36,11 @@ export function cleanTheme(t)        {
     image: typeof t?.image === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(t.image) ? t.image : '', imageDim: num(t?.imageDim, 0, 90, 30)
   }
 }
+/** Judged by the page color itself, because a dark theme can be recolored into a light one. */
+export const looksDark = (t) => contrast(t.surface, '#ffffff') > contrast(t.surface, '#000000')
 export function themeVars(t, o = {})                         {
   const row = { compact: 34, regular: 40, roomy: 48 }[t.density]
-  const dark = t.base === 'dark'
+  const dark = looksDark(t)
   const text = o.highContrast ? (dark ? '#ffffff' : '#000000') : t.text
   const accent = o.tint || t.accent
   const s = t.shadow / 100
@@ -54,6 +56,6 @@ export function themeVars(t, o = {})                         {
     '--shadow-page': `0 1px 3px ${rgba('#0a1418', 0.5 * s)}, 0 4px 18px ${rgba('#0a1418', 0.3 * s)}`,
     '--shadow-pop': `0 0 0 1px ${rgba(text, 0.08)}, 0 12px 40px ${rgba('#0a1418', 0.22 + 0.5 * s)}`,
     '--danger': dark ? '#ff8a80' : '#b3261e', '--warn': dark ? '#f0c060' : '#8a5a00', '--ok': dark ? '#7ccf97' : '#1f7a43',
-    'color-scheme': t.base
+    'color-scheme': dark ? 'dark' : 'light'
   }
 }
