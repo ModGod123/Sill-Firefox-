@@ -109,6 +109,7 @@ function applyContentSheet() {
       --text-color: ${t.text} !important; --in-content-page-color: ${t.text} !important; --newtab-text-primary-color: ${t.text} !important;
       --color-accent-primary: ${t.accent} !important; --newtab-primary-action-background: ${t.accent} !important; --link-color: ${t.accent} !important;
       --border-color: ${rgba(t.border, 0.7)} !important;
+      --button-background-color-ghost-hover: ${rgba(t.text, 0.1)} !important; --button-background-color-ghost-active: ${rgba(t.text, 0.18)} !important;
     }
   }`;
   const uri = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(css));

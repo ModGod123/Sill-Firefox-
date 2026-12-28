@@ -332,6 +332,21 @@ def picking_a_theme_always_shows_it(s):
 
 
 @check
+def firefox_themes_do_not_leak_in(s):
+    f = Path(tempfile.mkdtemp()) / "purple.xpi"
+    with zipfile.ZipFile(f, "w") as z:
+        z.writestr("manifest.json", json.dumps({"manifest_version": 2, "name": "Purple", "version": "1", "browser_specific_settings": {"gecko": {"id": "purple@test"}}, "theme": {"colors": {k: "#8000d7" for k in ("frame", "tab_background_text", "toolbar", "toolbar_text", "toolbar_field", "toolbar_field_text", "toolbar_field_text_focus", "icons", "tab_selected", "popup", "popup_text")}}}))
+    colors = "return ['urlbar-input', 'star-button', 'identity-box', 'back-button', 'nav-bar', 'TabsToolbar'].map(i => { const c = getComputedStyle(document.getElementById(i)); return [i, c.color, c.fill, c.backgroundColor].join(' '); })"
+    s.js("gBrowser.selectedTab = gBrowser.addTrustedTab('about:addons')"); time.sleep(1)
+    before = s.js(colors)
+    s.js("const {AddonManager: A} = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs'); const {FileUtils} = ChromeUtils.importESModule('resource://gre/modules/FileUtils.sys.mjs'); await (await A.installTemporaryAddon(new FileUtils.File(args[0]))).enable()", str(f))
+    s.until("return document.documentElement.hasAttribute('lwtheme')", "the theme to turn on"); time.sleep(1)
+    after = s.js(colors)
+    s.js("const {AddonManager: A} = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs'); await (await A.getAddonByID('default-theme@mozilla.org')).enable()")
+    assert before == after, [a for a, b in zip(after, before) if a != b]
+
+
+@check
 def about_dialog(s):
     s.js("openAboutDialog()")
     get = "const w = Services.wm.getMostRecentWindow('Browser:About'); "

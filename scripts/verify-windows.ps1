@@ -65,6 +65,15 @@ Check 'Installing again keeps the profile' {
   $p = Start-Process $setup '/VERYSILENT', '/SUPPRESSMSGBOXES' -PassThru -Wait
   $p.ExitCode -eq 0 -and $profiles -and (Test-Path $profiles[0].FullName)
 }
+Check 'Updating the published version runs the new code' {
+  # The engine caches scripts in the profile, so a fresh profile can't show whether an update really takes effect.
+  gh release download --pattern '*Setup*.exe' --dir previous --clobber; if ($LASTEXITCODE) { throw 'no published version to update from' }
+  $silent = '/VERYSILENT', '/SUPPRESSMSGBOXES'; $profileDir = "$PWD\upgrade-profile"
+  Start-Process (Get-ChildItem previous/*.exe)[0].FullName $silent -Wait
+  1..2 | ForEach-Object { python tests/version.py "$app\engine" $profileDir }
+  Start-Process $setup $silent -Wait
+  python tests/version.py "$app\engine" $profileDir $version; if ($LASTEXITCODE) { throw 'old code still runs after the update' }
+}
 Check 'Uninstall removes the program' {
   Start-Process "$app\unins000.exe" '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
   if (!(WaitFor { !(Test-Path "$app\Sill.exe") } 30)) { throw 'files left' }

@@ -11,6 +11,7 @@
     --tab-border-color-selected: transparent !important; --tab-border-color-hover: transparent !important; --tab-border-color-selected-leading: transparent !important; --tab-border-color-selected-trailing: transparent !important;
     --tab-box-shadow-selected: 0 1px 3px rgba(10, 20, 24, 0.16) !important; --tab-border-radius: var(--sill-radius-s) !important;
     --tabs-navbar-separator-color: transparent !important; --chrome-content-separator-color: transparent !important; --sidebar-border-color: transparent !important;
+    --toolbar-field-text-color: var(--sill-text) !important; --toolbar-field-text-color-focus: var(--sill-text) !important; --toolbarseparator-color: var(--sill-border) !important;
     --urlbar-background-color: var(--sill-field) !important; --urlbar-background-color-focus: var(--sill-surface) !important; --urlbar-border-radius: calc(var(--sill-radius-s) + 2px) !important;
     --urlbarview-background-color-hover: var(--sill-hover) !important; --urlbarview-background-color-selected: var(--sill-tint) !important; --urlbarview-text-color-selected: var(--sill-text) !important; --urlbarview-text-color-hover: var(--sill-text) !important;
     --panel-background-color: var(--sill-surface) !important; --panel-text-color: var(--sill-text) !important; --panel-border-color: var(--sill-border) !important; --panel-border-radius: var(--sill-radius) !important;

@@ -6,6 +6,7 @@
 Nothing is compiled. The engine binaries are Mozilla's; only the interface layer (omni.ja) changes.
 """
 import io, re, shutil, struct, subprocess, sys, zipfile, zlib
+from datetime import datetime, timezone
 from pathlib import Path
 from PIL import Image
 
@@ -173,7 +174,8 @@ def main(engine, out):
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(engine, out, symlinks=False)
     version = re.search(r"^Version=(.+)$", (engine / "application.ini").read_text(), re.M)[1]
-    build_id = re.search(r"^BuildID=(.+)$", (engine / "application.ini").read_text(), re.M)[1]
+    # The engine keeps compiled copies of Sill's scripts in the profile until this number changes, so each build needs its own.
+    build_id = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
 
     omni = out / "browser/omni.ja"
     files = read_omni(omni)

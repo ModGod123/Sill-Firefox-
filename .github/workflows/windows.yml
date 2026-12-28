@@ -17,6 +17,7 @@ jobs:
         id: verify
         continue-on-error: true
         shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: ./scripts/verify-windows.ps1
       - name: Publish the download
         shell: pwsh
