@@ -128,7 +128,8 @@ function remove(id) {
   Sill.save({ workspaces: rest });
 }
 const edit = ws => openSettings("workspaces" + (ws ? "/" + ws.id : "/new"));
-const openSettings = (at = "") => switchToTabHavingURI("about:sill" + (at ? "#" + at : ""), true, { ignoreFragment: "whenComparingAndReplace" });
+// Without a section, an open settings tab is shown as it is.
+const openSettings = (at = "") => switchToTabHavingURI("about:sill" + (at ? "#" + at : ""), true, { ignoreFragment: at ? "whenComparingAndReplace" : "whenComparing" });
 
 const { tabContainer } = gBrowser;
 tabContainer.addEventListener("TabOpen", e => {
