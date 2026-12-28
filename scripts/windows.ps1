@@ -6,13 +6,13 @@ Remove-Item engine, out, release -Recurse -Force -ErrorAction SilentlyContinue
 New-Item engine, release -ItemType Directory | Out-Null
 
 $base = "https://archive.mozilla.org/pub/firefox/releases/$engine"; $file = "win64/en-US/Firefox Setup $engine.exe"
-Invoke-WebRequest "$base/$([uri]::EscapeUriString($file))" -OutFile engine/setup.exe
+Invoke-WebRequest "$base/$([uri]::EscapeUriString($file))" -OutFile engine/download.exe
 $sums = (Invoke-WebRequest "$base/SHA256SUMS").Content; if ($sums -is [byte[]]) { $sums = [Text.Encoding]::UTF8.GetString($sums) }
 $want = ($sums -split "`n" | Where-Object { $_.EndsWith("  $file") }) -replace ' .*'
-if (!$want -or (Get-FileHash engine/setup.exe).Hash -ne $want) { throw "The engine download doesn't match Mozilla's checksum" }
-$sig = Get-AuthenticodeSignature engine/setup.exe
+if (!$want -or (Get-FileHash engine/download.exe).Hash -ne $want) { throw "The engine download doesn't match Mozilla's checksum" }
+$sig = Get-AuthenticodeSignature engine/download.exe
 if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Mozilla Corporation') { throw "The engine download isn't signed by Mozilla: $($sig.Status)" }
-7z x engine/setup.exe -oengine -y | Out-Null
+7z x engine/download.exe -oengine -y | Out-Null
 
 python build.py engine/core out/Sill/engine
 Push-Location launcher
