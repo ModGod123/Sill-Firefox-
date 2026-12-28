@@ -63,7 +63,7 @@ def identity(s):
 @check
 def defaults_apply(s):
     """Every default in prefs.js won over the engine's own."""
-    want = {k: json.loads(v) for k, v in re.findall(r'^pref\("([^"]+)", (.+)\);$', (Path(__file__).parent.parent / "sill/prefs.js").read_text(), re.M)}
+    want = {k: json.loads(v) for k, v in re.findall(r'^pref\("([^"]+)", (.+)\);$', (Path(__file__).parent.parent / "sill/prefs.js").read_text(encoding="utf-8"), re.M)}
     got = s.js("const d = Services.prefs.getDefaultBranch(''); return Object.fromEntries(args[0].map(k => [k, d.getPrefType(k) == d.PREF_BOOL ? d.getBoolPref(k) : d.getPrefType(k) == d.PREF_INT ? d.getIntPref(k) : d.getStringPref(k, null)]))", list(want))
     wrong = {k: got[k] for k in want if got[k] != want[k]}
     assert not wrong, wrong
@@ -415,7 +415,7 @@ def bookmark_button_and_split(s):
 @check
 def every_settings_section_opens(s):
     """And every switch controls a setting the engine really has."""
-    names = re.findall(r'(?:pref|intChoice)\("[^"]*", "[^"]*", "([a-z][^"]+)"', (Path(__file__).parent.parent / "sill/settings.mjs").read_text())
+    names = re.findall(r'(?:pref|intChoice)\("[^"]*", "[^"]*", "([a-z][^"]+)"', (Path(__file__).parent.parent / "sill/settings.mjs").read_text(encoding="utf-8"))
     assert len(names) > 30, len(names)
     missing = s.js("return args[0].filter(n => !Services.prefs.getPrefType(n))", names)
     assert not missing, missing
